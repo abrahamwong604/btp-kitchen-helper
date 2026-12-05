@@ -5,7 +5,7 @@ import { BASE_PRICE_ALLOWLIST, buildPriceAllowlist, loadClasses, parseDollarAmou
 import { VenueBlocklist } from '../src/venues.js';
 import { FAKE_ADDRESS, FAKE_CENTRE, FAKE_FACILITY, FAKE_ZIP, fakeDetail } from './helpers.js';
 
-process.env.BTP_BLOCKED_VENUES = 'Blockedtown';
+process.env.BTP_BLOCKED_VENUES = 'Blockedtown, The Hall (West Wing)';
 const allowlist = buildPriceAllowlist();
 const check = (text: string, toolResults?: unknown, venues?: VenueBlocklist) => checkReply(text, toolResults, { allowlist, venues });
 const rules = (text: string, toolResults?: unknown, venues?: VenueBlocklist) => check(text, toolResults, venues).violations.map((v) => v.rule);
@@ -99,6 +99,7 @@ test('word guard', () => {
     'It is safe with your son\'s nut allergy.', "It's $945 all in.", 'From $75 + GST, all in.',
     'It\'s not spicy and is safe for peanut allergies.',
     'It\'s $75 all in for the class.',
+    'Meet us at The Hall (West Wing).',
     'It\'s $75 all in the Friday session.',
   ]) assert.ok(rules(t).includes('word'), t);
   for (const t of [

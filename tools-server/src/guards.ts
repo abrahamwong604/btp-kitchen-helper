@@ -50,7 +50,7 @@ const cents = (n: number) => Math.round(n * 100);
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 function envPlacePatterns(): Array<[RegExp, string]> {
   const names = (process.env.BTP_BLOCKED_VENUES ?? '').split(',').map((s) => s.trim()).filter(Boolean);
-  return names.length ? [[new RegExp('\\b(?:' + names.map(escapeRe).join('|') + ')\\b', 'i'), 'out-of-area place name']] : [];
+  return names.length ? [[new RegExp('(?<!\\w)(?:' + names.map(escapeRe).join('|') + ')(?!\\w)', 'i'), 'out-of-area place name']] : [];
 }
 
 export function amountsFromToolResults(toolResults: unknown): Set<number> {
