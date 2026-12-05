@@ -288,6 +288,10 @@ export function buildOpenApi(serverUrl: string) {
                       missing: { type: 'array', items: { type: 'string' } },
                       have: { type: 'array', items: { type: 'string' } },
                       conflicts: { type: 'array', items: conflict },
+                      conflicts_checked: {
+                        type: 'boolean',
+                        description: 'True only when saved allergies and dislikes for phone were checked. False when no phone was sent, it was invalid, or the store was down (say then warns).',
+                      },
                       say: { type: 'string', description: 'One short line to read out.' },
                     },
                     required: ['ok', 'say'],

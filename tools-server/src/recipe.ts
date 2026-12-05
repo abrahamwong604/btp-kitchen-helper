@@ -1,5 +1,9 @@
 import { promises as dns } from 'node:dns';
-import { isIP } from 'node:net';
+import http from 'node:http';
+import https from 'node:https';
+import { isIP, type LookupFunction } from 'node:net';
+import { Readable } from 'node:stream';
+import zlib from 'node:zlib';
 import type { DietEntry, PantryRecord } from './pantry.js';
 
 export const MAX_INGREDIENTS = 60;
@@ -465,13 +469,20 @@ export function itemMatches(item: string, ingredient: string): boolean {
 }
 
 /** Ingredients that contain a stored allergy or dislike. Matches the whole ingredient line to stay on the safe side. */
+/** Capped per saved item, so one busy allergy can never hide another. */
+export const MAX_CONFLICTS_PER_ITEM = 5;
+
 export function findConflicts(ingredients: Ingredient[], record: Pick<PantryRecord, 'allergies' | 'dislikes'>): Conflict[] {
   const out: Conflict[] = [];
   const check = (entries: DietEntry[], kind: Conflict['kind']) => {
     for (const e of entries) {
+      let n = 0;
       for (const ing of ingredients) {
-        if (out.length >= MAX_INGREDIENTS) return;
-        if (itemMatches(e.item, ing.raw)) out.push({ ingredient: ing.name, because: e.item, kind, ...(e.who ? { who: e.who } : {}) });
+        if (n >= MAX_CONFLICTS_PER_ITEM) break;
+        if (itemMatches(e.item, ing.raw)) {
+          out.push({ ingredient: ing.name, because: e.item, kind, ...(e.who ? { who: e.who } : {}) });
+          n++;
+        }
       }
     }
   };
@@ -495,6 +506,7 @@ export type RecipeResult = {
   missing: string[];
   have: string[];
   conflicts: Conflict[];
+  conflicts_checked: boolean;
   say: string;
 };
 
@@ -508,7 +520,7 @@ function timeText(mins: number): string {
 
 export function buildRecipeResult(
   recipe: ExtractedRecipe,
-  opts: { servings?: number; pantry?: string[]; diet?: Pick<PantryRecord, 'allergies' | 'dislikes'> | null; dietUnavailable?: boolean } = {},
+  opts: { servings?: number; pantry?: string[]; diet?: Pick<PantryRecord, 'allergies' | 'dislikes'> | null; dietProblem?: 'bad_phone' | 'store_down' } = {},
 ): RecipeResult {
   let ingredients = recipe.ingredients.slice(0, MAX_INGREDIENTS).map(parseIngredient);
   const steps = recipe.steps.slice(0, MAX_STEPS).map((s) => truncate(s, MAX_STEP_CHARS));
@@ -531,10 +543,19 @@ export function buildRecipeResult(
   if (opts.pantry) notes.push(missing.length ? `You still need ${listText(missing)}.` : 'You have everything you need.');
   const conflicts = opts.diet ? findConflicts(ingredients, opts.diet) : [];
   if (conflicts.length) {
-    const parts = conflicts.map((c) => `${c.ingredient} (${c.who ? `${c.who}: ` : ''}${c.because} ${c.kind})`);
+    const seen = new Set<string>();
+    const firsts: Conflict[] = [];
+    const repeats: Conflict[] = [];
+    for (const c of conflicts) {
+      const k = `${c.kind}|${c.who ?? ''}|${c.because}`.toLowerCase();
+      (seen.has(k) ? repeats : firsts).push(c);
+      seen.add(k);
+    }
+    const parts = [...firsts, ...repeats].map((c) => `${c.ingredient} (${c.who ? `${c.who}: ` : ''}${c.because} ${c.kind})`);
     warnings.push(`Heads up: ${listText(parts, 3)}.`);
   }
-  if (opts.dietUnavailable) warnings.push("I couldn't check saved allergies just now.");
+  if (opts.dietProblem === 'bad_phone') warnings.push("I couldn't check saved allergies because that phone number doesn't look right.");
+  if (opts.dietProblem === 'store_down') warnings.push("I couldn't check saved allergies just now.");
   const head = `${truncate(recipe.title, 80)}: ${ingredients.length} ingredients, ${steps.length} steps${recipe.total_time_minutes ? `, about ${timeText(recipe.total_time_minutes)}` : ''}.`;
   return {
     ok: true,
@@ -549,6 +570,7 @@ export function buildRecipeResult(
     missing,
     have,
     conflicts,
+    conflicts_checked: !!opts.diet,
     say: truncate([head, ...warnings, ...notes].join(' '), MAX_SAY_CHARS),
   };
 }
@@ -609,7 +631,8 @@ export function isBlockedIp(ip: string): boolean {
 
 const BLOCKED_HOST = /(?:^|\.)(?:localhost|local|internal|lan|intranet|home\.arpa|localdomain)$/i;
 
-export type UrlCheck = { ok: true; url: URL } | { ok: false; error: 'blocked_url' | 'fetch_failed' };
+export type PinnedAddress = { address: string; family: number };
+export type UrlCheck = ({ ok: true; url: URL } & PinnedAddress) | { ok: false; error: 'blocked_url' | 'fetch_failed' };
 
 /** Validates scheme, port, host and every resolved address. */
 export async function checkUrl(raw: string, lookup: LookupFn): Promise<UrlCheck> {
@@ -622,21 +645,72 @@ export async function checkUrl(raw: string, lookup: LookupFn): Promise<UrlCheck>
   if ((url.protocol !== 'http:' && url.protocol !== 'https:') || url.username || url.password || url.port !== '') return { ok: false, error: 'blocked_url' };
   const host = url.hostname.replace(/\.$/, '').toLowerCase();
   if (!host) return { ok: false, error: 'blocked_url' };
-  if (host.startsWith('[') || isIP(host)) return isBlockedIp(host) ? { ok: false, error: 'blocked_url' } : { ok: true, url };
+  if (host.startsWith('[') || isIP(host)) {
+    const address = host.replace(/^\[|\]$/g, '');
+    return isBlockedIp(host) ? { ok: false, error: 'blocked_url' } : { ok: true, url, address, family: isIP(address) };
+  }
   if (BLOCKED_HOST.test(host) || !host.includes('.')) return { ok: false, error: 'blocked_url' };
-  let addrs: Array<{ address: string }>;
+  let addrs: Array<{ address: string; family?: number }>;
   try {
     addrs = await lookup(host);
   } catch {
     return { ok: false, error: 'fetch_failed' };
   }
   if (!addrs.length) return { ok: false, error: 'fetch_failed' };
-  return addrs.some((a) => isBlockedIp(a.address)) ? { ok: false, error: 'blocked_url' } : { ok: true, url };
+  if (addrs.some((a) => isBlockedIp(a.address))) return { ok: false, error: 'blocked_url' };
+  return { ok: true, url, address: addrs[0].address, family: addrs[0].family || isIP(addrs[0].address) };
 }
 
 export const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 
-export type FetchOptions = { fetchImpl: typeof fetch; lookup?: LookupFn; timeoutMs?: number; maxBytes?: number; maxRedirects?: number };
+export type FetchOptions = {
+  /** Tests only. Without it, each hop connects to the address that passed the checks (see pinnedFetch). */
+  fetchImpl?: typeof fetch;
+  lookup?: LookupFn;
+  timeoutMs?: number;
+  maxBytes?: number;
+  maxRedirects?: number;
+  pinned?: (pin: PinnedAddress) => typeof fetch;
+};
+
+/**
+ * A minimal fetch over node:http / node:https whose DNS lookup always returns `pin`, so the
+ * connection goes to the address that was checked (no DNS rebinding). Host header and TLS SNI
+ * still use the URL's hostname. Does not follow redirects.
+ */
+export function pinnedFetch(pin: PinnedAddress): typeof fetch {
+  const lookup = ((_host: string, opts: { all?: boolean } | undefined, cb: (...args: unknown[]) => void) =>
+    opts?.all ? cb(null, [{ address: pin.address, family: pin.family }]) : cb(null, pin.address, pin.family)) as unknown as LookupFunction;
+  return ((input: string | URL, init: RequestInit = {}) =>
+    new Promise<Response>((resolve, reject) => {
+      const url = new URL(String(input));
+      const headers: Record<string, string> = {};
+      new Headers(init.headers).forEach((v, k) => (headers[k] = v));
+      headers['accept-encoding'] = 'gzip, deflate, br';
+      const mod = url.protocol === 'https:' ? https : http;
+      const req = mod.request(url, { method: init.method ?? 'GET', headers, agent: false, lookup, signal: init.signal ?? undefined }, (res) => {
+        const status = res.statusCode ?? 502;
+        const out = new Headers();
+        for (const [k, v] of Object.entries(res.headers)) if (v !== undefined) out.set(k, Array.isArray(v) ? v.join(', ') : v);
+        const enc = (res.headers['content-encoding'] ?? '').toLowerCase().trim();
+        const decoder =
+          enc === 'gzip' || enc === 'x-gzip' ? zlib.createGunzip() : enc === 'deflate' ? zlib.createInflate() : enc === 'br' ? zlib.createBrotliDecompress() : null;
+        if (decoder) out.delete('content-encoding');
+        const stream: Readable = decoder ? res.pipe(decoder) : res;
+        if (decoder) {
+          res.on('error', (e) => decoder.destroy(e));
+          decoder.on('close', () => res.destroy());
+        }
+        if ([204, 205, 304].includes(status) || status < 200 || status > 599) {
+          res.resume();
+          return resolve(new Response(null, { status: status < 200 || status > 599 ? 502 : status, headers: out }));
+        }
+        resolve(new Response(Readable.toWeb(stream) as ReadableStream<Uint8Array>, { status, headers: out }));
+      });
+      req.on('error', reject);
+      req.end();
+    })) as typeof fetch;
+}
 export type FetchPageResult = { ok: true; url: string; body: string } | { ok: false; error: RecipeError };
 
 class Timeout extends Error {}
@@ -687,7 +761,7 @@ async function readCapped(res: Response, maxBytes: number, signal: AbortSignal):
  * at most maxRedirects redirects, one overall timeout, and at most maxBytes of body read (the rest is ignored).
  */
 export async function fetchPage(rawUrl: string, opts: FetchOptions): Promise<FetchPageResult> {
-  const { fetchImpl, lookup = defaultLookup, timeoutMs = 8000, maxBytes = 1.5 * 1024 * 1024, maxRedirects = 3 } = opts;
+  const { fetchImpl, lookup = defaultLookup, timeoutMs = 8000, maxBytes = 1.5 * 1024 * 1024, maxRedirects = 3, pinned = pinnedFetch } = opts;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -695,8 +769,9 @@ export async function fetchPage(rawUrl: string, opts: FetchOptions): Promise<Fet
     for (let hop = 0; ; hop++) {
       const check = await abortable(checkUrl(current, lookup), controller.signal);
       if (!check.ok) return check;
+      const doFetch = fetchImpl ?? pinned({ address: check.address, family: check.family });
       const res = await abortable(
-        fetchImpl(check.url.href, {
+        doFetch(check.url.href, {
           method: 'GET',
           redirect: 'manual',
           signal: controller.signal,

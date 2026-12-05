@@ -44,8 +44,7 @@ const isStringList = (v: unknown, max: number, len: number): v is string[] =>
 
 /** Registers POST /recipe-from-url and POST /pantry-memory. Call after the auth, rate limit and body limit middleware. */
 export function registerExtraRoutes(app: Hono, deps: ExtraRouteDeps = {}) {
-  const fetchImpl = deps.fetchImpl ?? fetch;
-  const pantry = deps.pantry ?? pantryStoreFromEnv(deps.env ?? process.env, fetchImpl);
+  const pantry = deps.pantry ?? pantryStoreFromEnv(deps.env ?? process.env, deps.fetchImpl ?? fetch);
 
   app.post('/recipe-from-url', async (c) => {
     const body = await readJson(c);
@@ -55,12 +54,11 @@ export function registerExtraRoutes(app: Hono, deps: ExtraRouteDeps = {}) {
       return badRequest(c, 'servings must be a number from 1 to 60');
     }
     if (have !== undefined && !isStringList(have, 200, 80)) return badRequest(c, 'pantry must be a list of up to 200 short strings');
-    if (phone !== undefined && typeof phone !== 'string') return badRequest(c, 'phone must be a string');
 
     const url = normaliseUrl(body.url);
     const social = isSocialUrl(url);
     try {
-      const page = await fetchPage(url, { fetchImpl, lookup: deps.lookup, timeoutMs: deps.recipeTimeoutMs, maxBytes: deps.recipeMaxBytes });
+      const page = await fetchPage(url, { fetchImpl: deps.fetchImpl, lookup: deps.lookup, timeoutMs: deps.recipeTimeoutMs, maxBytes: deps.recipeMaxBytes });
       if (!page.ok) {
         if (social && page.error !== 'blocked_url') return c.json({ ok: false, error: 'no_recipe_found', say: ERROR_SAY.social });
         return c.json({ ok: false, error: page.error, say: ERROR_SAY[page.error] });
@@ -68,17 +66,21 @@ export function registerExtraRoutes(app: Hono, deps: ExtraRouteDeps = {}) {
       const recipe = extractRecipe(page.body);
       if (!recipe) return c.json({ ok: false, error: 'no_recipe_found', say: social ? ERROR_SAY.social : ERROR_SAY.no_recipe_found });
 
+      // A phone that was sent but can't be used is reported in say, never skipped silently.
       let diet: PantryRecord | null = null;
-      let dietUnavailable = false;
-      const digits = phone ? normalisePhone(phone) : null;
-      if (digits) {
-        try {
-          diet = await pantry.get(phoneKey(digits));
-        } catch {
-          dietUnavailable = true;
+      let dietProblem: 'bad_phone' | 'store_down' | undefined;
+      if (phone !== undefined && phone !== null) {
+        const digits = normalisePhone(phone);
+        if (!digits) dietProblem = 'bad_phone';
+        else {
+          try {
+            diet = await pantry.get(phoneKey(digits));
+          } catch {
+            dietProblem = 'store_down';
+          }
         }
       }
-      return c.json(buildRecipeResult(recipe, { servings: servings as number | undefined, pantry: have as string[] | undefined, diet, dietUnavailable }));
+      return c.json(buildRecipeResult(recipe, { servings: servings as number | undefined, pantry: have as string[] | undefined, diet, dietProblem }));
     } catch {
       return c.json({ ok: false, error: 'fetch_failed', say: ERROR_SAY.fetch_failed });
     }
