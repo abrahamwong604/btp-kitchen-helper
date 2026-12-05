@@ -40,8 +40,10 @@ const app = createApp({
 });
 
 const port = Number(process.env.PORT || 8787);
-serve({ fetch: app.fetch, port }, () => {
-  console.log(`BTP tools server on http://localhost:${port} (OpenAPI at /openapi.json)`);
+// Loopback only by default: reach it through a tunnel (HTTPS) rather than exposing plain HTTP on the network.
+const hostname = process.env.HOST || '127.0.0.1';
+serve({ fetch: app.fetch, port, hostname }, () => {
+  console.log(`BTP tools server on http://${hostname}:${port} (OpenAPI at /openapi.json)`);
 });
 
 classes.warm().then(
