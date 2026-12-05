@@ -261,3 +261,29 @@ test('fetchPage stops reading a huge body at the cap', async () => {
   assert.ok(pulled < 2 * 1024 * 1024, `read ${pulled} bytes`);
   assert.equal(r.ok && extractRecipe(r.body)?.title, 'Weeknight Garlic Noodles');
 });
+
+test('review fixes: decimals in plain lines, soybeans, different foods, warnings kept in say', () => {
+  const r = extractTextRecipe('<h2>Ingredients</h2>0.5 tsp salt<br>1. 2 cups rice<br><h2>Method</h2>1. Cook it.<br>2. Eat.');
+  assert.deepEqual(r?.ingredients, ['0.5 tsp salt', '2 cups rice']);
+  assert.deepEqual(
+    findConflicts([parseIngredient('1 cup soybeans')], { allergies: [{ item: 'soy' }], dislikes: [] }).map((c) => c.ingredient),
+    ['soybeans'],
+  );
+  const ing = ['1 cup coconut milk', '2 cups whole milk', '1 cup chicken broth', '2 cups rolled oats', '2 sweet potatoes'].map(parseIngredient);
+  assert.deepEqual(comparePantry(ing, ['milk', 'chicken', 'oats', 'potatoes']), {
+    have: ['whole milk', 'rolled oats'],
+    missing: ['coconut milk', 'chicken broth', 'sweet potatoes'],
+  });
+  assert.deepEqual(comparePantry([parseIngredient('1 cup milk')], ['coconut milk']).missing, ['milk']);
+  const long = buildRecipeResult(
+    {
+      source: 'json-ld',
+      title: 'A Very Long Made Up Recipe Title '.repeat(6),
+      original_servings: 4,
+      ingredients: Array.from({ length: 20 }, (_, i) => `1 cup ingredient number ${i}`).concat('1 cup walnuts'),
+      steps: ['Mix.'],
+    },
+    { servings: 8, pantry: ['nothing here'], diet: { allergies: [{ who: 'Sam', item: 'nuts' }], dislikes: [] } },
+  );
+  assert.match(long.say, /Heads up: walnuts \(Sam: nuts allergy\)/);
+});

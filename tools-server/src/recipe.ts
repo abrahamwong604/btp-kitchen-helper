@@ -260,7 +260,7 @@ const ING_HEAD = /^(?:the\s+)?ingredients?\b[^a-z]{0,3}(?:.{0,25})$/i;
 const STEP_HEAD = /^(?:instructions|directions|method|preparation|steps|how to make it)\b[^a-z]{0,3}(?:.{0,25})$/i;
 const STOP_HEAD = /^(?:notes?|recipe notes|nutrition|tips|video|comments?|reviews?|related|you may also like|share|equipment|storage)\b/i;
 const SUB_HEAD = /^(?:step\s*\d+|for the\b|to (?:make|serve|finish)\b|part\s*\d+)/i;
-const BULLET = /^(?:[•*·▢□–-]|\d+[.)])\s*/;
+const BULLET = /^(?:[•*·▢□–-]|\d+[.)](?!\d))\s*/;
 
 function htmlToLines(html: string): string[] {
   const text = html
@@ -363,6 +363,19 @@ function containsSeq(hay: string[], needle: string[]): boolean {
   return false;
 }
 
+// A word in front of the shared food makes it a different item ("coconut milk" is not "milk").
+const OTHER_FOOD = new Set(
+  ('coconut almond oat soy soya rice cashew peanut hazelnut macadamia goat sheep buttermilk condensed evaporated sweetened powdered icing ' +
+    'brown sweet green spring red yellow white black sesame chili chilli hot smoked cream sour chicken beef pork vegetable veggie fish ' +
+    'bone mushroom tomato apple lemon lime orange garlic onion cider wine balsamic corn potato sugar maple vanilla cocoa chocolate').split(' ').map(singular),
+);
+
+function sameFood(a: string[], b: string[]): boolean {
+  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+  if (!short.length || !containsSeq(long.slice(long.length - short.length), short)) return false;
+  return !long.slice(0, long.length - short.length).some((w) => OTHER_FOOD.has(w));
+}
+
 /** Splits ingredients into what the pantry covers and what is missing. Basics (water, salt, black pepper) are never missing. */
 export function comparePantry(ingredients: Ingredient[], pantry: string[]): { have: string[]; missing: string[] } {
   const items = pantry.map(coreTokens).filter((t) => t.length);
@@ -372,7 +385,7 @@ export function comparePantry(ingredients: Ingredient[], pantry: string[]): { ha
     const key = ing.name.toLowerCase();
     if (have.has(key) || missing.has(key)) continue;
     const options = ing.name.split(/\s+(?:or|and\/or)\s+|\//i).map(coreTokens).filter((t) => t.length);
-    const found = isBasic(ing.name) || options.some((opt) => items.some((p) => containsSeq(opt, p) || containsSeq(p, opt)));
+    const found = isBasic(ing.name) || options.some((opt) => items.some((p) => sameFood(opt, p)));
     (found ? have : missing).set(key, ing.name);
   }
   return { have: [...have.values()], missing: [...missing.values()] };
@@ -394,7 +407,7 @@ const GLUTEN = [
 const SHELLFISH = ['shellfish', 'shrimp', 'crab', 'lobster', 'prawn', 'scallop', 'clam', 'mussel', 'oyster', 'crayfish', 'crawfish', 'langoustine', 'squid', 'octopus', 'abalone'];
 const FISH = ['fish', 'salmon', 'tuna', 'cod', 'halibut', 'anchovy', 'sardine', 'trout', 'mackerel', 'tilapia', 'snapper', 'bass', 'haddock', 'pollock', 'bonito', 'katsuobushi', 'dashi', 'worcestershire'];
 const EGG = ['egg', 'yolk', 'mayonnaise', 'mayo', 'meringue', 'aioli'];
-const SOY = ['soy', 'soya', 'tofu', 'edamame', 'miso', 'tempeh', 'tamari'];
+const SOY = ['soy', 'soya', 'soybean', 'soya bean', 'tofu', 'edamame', 'miso', 'tempeh', 'tamari'];
 const SESAME = ['sesame', 'tahini', 'gomasio'];
 
 type Family = { words: string[]; except?: string[] };
@@ -491,6 +504,7 @@ export function buildRecipeResult(
   const steps = recipe.steps.slice(0, MAX_STEPS).map((s) => truncate(s, MAX_STEP_CHARS));
   const orig = recipe.original_servings;
   const notes: string[] = [];
+  const warnings: string[] = [];
   let scaled = false;
   let servings = orig;
   if (opts.servings !== undefined) {
@@ -508,10 +522,10 @@ export function buildRecipeResult(
   const conflicts = opts.diet ? findConflicts(ingredients, opts.diet) : [];
   if (conflicts.length) {
     const parts = conflicts.map((c) => `${c.ingredient} (${c.who ? `${c.who}: ` : ''}${c.because} ${c.kind})`);
-    notes.push(`Heads up: ${listText(parts, 3)}.`);
+    warnings.push(`Heads up: ${listText(parts, 3)}.`);
   }
-  if (opts.dietUnavailable) notes.push("I couldn't check saved allergies just now.");
-  const head = `${recipe.title}: ${ingredients.length} ingredients, ${steps.length} steps${recipe.total_time_minutes ? `, about ${timeText(recipe.total_time_minutes)}` : ''}.`;
+  if (opts.dietUnavailable) warnings.push("I couldn't check saved allergies just now.");
+  const head = `${truncate(recipe.title, 80)}: ${ingredients.length} ingredients, ${steps.length} steps${recipe.total_time_minutes ? `, about ${timeText(recipe.total_time_minutes)}` : ''}.`;
   return {
     ok: true,
     source: recipe.source,
@@ -525,7 +539,7 @@ export function buildRecipeResult(
     missing,
     have,
     conflicts,
-    say: truncate([head, ...notes].join(' '), MAX_SAY_CHARS),
+    say: truncate([head, ...warnings, ...notes].join(' '), MAX_SAY_CHARS),
   };
 }
 
