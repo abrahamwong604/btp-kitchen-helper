@@ -43,7 +43,7 @@ cd eve && npm install && npm run dev                     # eve agent: POST /eve/
 Deploy: see `DEPLOY_VERCEL.md` in the project notes (Vercel `create_deployment`, project `btp-chef-on-call`).
 
 ## Built with
-Keiki (number, agent, handoffs), eve + Vercel AI Gateway (brain, approvals), Devin (tools server), Codex and Claude Code (web app and reviews).
+Keiki (number, agent, handoffs), eve + Vercel AI Gateway (brain, approvals), Devin (tools server).
 
 ---
 
@@ -77,7 +77,7 @@ Leads save to `app/data/leads.json` (git-ignored). Admin view: `/admin` (set `AD
 
 - Keiki: one agent on one number, with specialist skills behind it (Keiki agent group), knowledge docs, escalations to the Handoffs queue, and the free shared iMessage line.
 - Devin: BTP tools server PR #2: classes, quote, check-reply; 27 tests.
-- Codex: this web app + review of Devin's PR.
+- eve: the agent runtime, live on Vercel.
 - Vercel: hosting.
 
 ## Approvals & failure handling

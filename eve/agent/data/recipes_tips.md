@@ -1,6 +1,6 @@
 # Recipes and tips the "Cook with me" mode may use
 
-HONESTY NOTE FOR ABRAHAM: BTP's full class recipes live in your head and in handouts, and only two handouts (mooncake) exist as files on the box. So this file has three tiers, labelled. Tier C is common technique only, written by Grok Bot, and needs your 5-minute read before the demo. The agent must never go beyond this file plus plain common technique. No invented recipes, no quantities that are not in this file.
+HONESTY NOTE FOR ABRAHAM: BTP's full class recipes live in your head and in handouts, and only two handouts (mooncake) exist as files on the box. So this file has three tiers, labelled. Tier C is common technique only, drafted from common technique, and needs your 5-minute read before the demo. The agent must never go beyond this file plus plain common technique. No invented recipes, no quantities that are not in this file.
 
 Never say: healthy, safe for allergies, good for you. For allergies or medical questions: hand off.
 

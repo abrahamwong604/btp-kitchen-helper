@@ -72,7 +72,7 @@ export default function Page() {
         <p><b>How it works.</b> Text the number or type here. The agent helps you cook at home after class, finds public classes, and quotes private or team classes from the Bow to Plates rate card.</p>
         <p><b>Approvals.</b> Every quote is held until Abraham approves it, here or by texting “YES Q-XXXXXX”. Only then does the 50% deposit step go out. Private chef, allergy and school requests go straight to Abraham.</p>
         <p><b>Failures.</b> If a date is taken, the agent says so and offers open dates. Replies are checked for prices not on the rate card and banned wording, and rewritten if they fail. If the model is down, a clearly labelled scripted fallback answers.</p>
-        <p><b>How we built it.</b> Keiki gives it a number. The brain runs on Vercel with AI Gateway. Devin, Codex and Claude Code wrote and reviewed the code.</p>
+        <p><b>How we built it.</b> Keiki gives it a number. The brain runs on Vercel with AI Gateway. Devin built the tools server.</p>
       </details>
     </main>);
 }

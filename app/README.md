@@ -16,7 +16,7 @@ Open http://localhost:3000. The local admin view is at `/admin`. Set `ADMIN_KEY`
 
 ## Configuration
 
-Copy `.env.example` to `.env.local` and fill only the values you need. Keep it private. For Vercel AI Gateway, set `AI_GATEWAY_API_KEY` in your environment; optionally set `LLM_MODEL` (default `anthropic/claude-sonnet-4.5`). Alternatively set `LLM_API_KEY` and `LLM_BASE_URL`, or use `XAI_API_KEY` or `OPENAI_API_KEY`. All model calls happen on the server. `DEMO_TODAY` overrides the date for class filtering, and `BTP_LEADS_FILE` overrides the local lead file for testing.
+Copy `.env.example` to `.env.local` and fill only the values you need. Keep it private. For Vercel AI Gateway, set `AI_GATEWAY_API_KEY` in your environment; optionally set `LLM_MODEL` to a gateway model id. Alternatively set `LLM_API_KEY` and `LLM_BASE_URL`, or a provider key (see `lib/llm.ts`). All model calls happen on the server. `DEMO_TODAY` overrides the date for class filtering, and `BTP_LEADS_FILE` overrides the local lead file for testing.
 
 Routing, class selection, quotes, slot collection, safety rules and lead storage are deterministic. When a key is configured, an AI model can phrase cooking replies; the server computes facts and applies the same guards to all replies. Other replies retain deterministic wording to preserve commitments and questions. The footer shows the mode.
 
@@ -30,7 +30,7 @@ Import the repository into Vercel, optionally configure `ADMIN_KEY` and AI envir
 
 - Keiki: one agent on one number, with specialist skills behind it (Keiki agent group), knowledge docs, escalations to the Handoffs queue, and the free shared iMessage line.
 - Devin: BTP tools server PR #2: classes, quote, check-reply; 27 tests.
-- Codex: this web app + review of Devin's PR.
+- eve: the agent runtime, live on Vercel.
 - Vercel: hosting.
 
 ## Approvals & failure handling

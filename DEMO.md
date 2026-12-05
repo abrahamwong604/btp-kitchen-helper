@@ -28,4 +28,4 @@ Cooking students go home and get stuck: tearing wrappers, sticky dough, "is it c
 - Off-topic: one friendly line, then back to cooking.
 - Guards: no venue or address, no deposit dollar amounts, "Hong Kong-style" wording.
 
-Closing line: behind the same number, specialist skills fill under-booked classes (drafts that wait for APPROVE SEND), answer "what's unpaid?" from back-office data (demo), and qualify Nourvo frozen siu mai buyers. Built with Keiki (agent, skills group, iMessage), Devin (tools server, PR #2), Codex (web app and PR review) and Vercel (hosting).
+Closing line: behind the same number, specialist skills fill under-booked classes (drafts that wait for APPROVE SEND), answer "what's unpaid?" from back-office data (demo), and qualify Nourvo frozen siu mai buyers. Built with Keiki (agent, skills group, iMessage), Devin (tools server, PR #2), eve and Vercel (hosting and AI Gateway).
