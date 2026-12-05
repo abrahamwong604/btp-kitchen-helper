@@ -54,3 +54,9 @@ test('instructions-only JSON-LD falls back to the visible ingredient list', () =
   assert.equal(r.source, 'text');
   assert.deepEqual(r.ingredients, ['200 g noodles', '3 tbsp peanut butter']);
 });
+
+test('allergen families: sesame seeds and soybeans', () => {
+  assert.ok(itemMatches('sesame seeds', '2 tbsp tahini'));
+  assert.ok(itemMatches('soybeans', '1 block firm tofu'));
+  assert.ok(itemMatches('soy beans', '1 tbsp miso'));
+});
