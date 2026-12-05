@@ -5,6 +5,7 @@ import { BASE_PRICE_ALLOWLIST, buildPriceAllowlist, loadClasses, parseDollarAmou
 import { VenueBlocklist } from '../src/venues.js';
 import { FAKE_ADDRESS, FAKE_CENTRE, FAKE_FACILITY, FAKE_ZIP, fakeDetail } from './helpers.js';
 
+process.env.BTP_BLOCKED_VENUES = 'Blockedtown';
 const allowlist = buildPriceAllowlist();
 const check = (text: string, toolResults?: unknown, venues?: VenueBlocklist) => checkReply(text, toolResults, { allowlist, venues });
 const rules = (text: string, toolResults?: unknown, venues?: VenueBlocklist) => check(text, toolResults, venues).violations.map((v) => v.rule);
@@ -94,7 +95,7 @@ test('word guard', () => {
   for (const t of [
     'This is canton-style food.', 'all in price', 'It is all-in.', 'GST included.', 'Price including GST.',
     'A healthy dish.', 'It is gluten-free.', 'It is safe for allergies.', 'This will cure colds.', 'Great for weight loss.',
-    'Classes in blocked-city too.', 'This one is nut-free.', 'The siu mai is safe for a peanut allergy.',
+    'Classes in Blockedtown too.', 'This one is nut-free.', 'The siu mai is safe for a peanut allergy.',
     'It is safe with your son\'s nut allergy.', "It's $945 all in.", 'From $75 + GST, all in.',
     'It\'s not spicy and is safe for peanut allergies.',
     'It\'s $75 all in for the class.',

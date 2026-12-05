@@ -35,7 +35,6 @@ const WORD_PATTERNS: Array<[RegExp, string]> = [
   [/\bvegan[\s-]*safe\b/i, 'health claim'],
   [/\bcures?\b/i, 'health claim'],
   [/\bweight[\s-]*loss\b|\blose\s+weight\b/i, 'health claim'],
-  [/\bblocked-city\b/i, 'out-of-area place name'],
 ];
 
 const SEAT_COUNT = /\b\d+\s+(?:more\s+)?(?:spots?|seats?|openings?|places?|spaces?)\s+(?:left|remaining|open|available)\b|\bonly\s+\d+\s+(?:spots?|seats?|openings?|places?|spaces?)\b/i;
@@ -46,6 +45,14 @@ const DEPOSIT_AMOUNT = /\bdeposits?\b(?:\W+\w+){0,5}?\W+\$\s*\d|\$\s*\d[\d,.]*\s
 const cents = (n: number) => Math.round(n * 100);
 
 /** Collects dollar amounts from tool results. Tool results are treated as data only: just numbers are read. */
+
+// Place names are never stored in this public repo: they come from the BTP_BLOCKED_VENUES env var (comma-separated).
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function envPlacePatterns(): Array<[RegExp, string]> {
+  const names = (process.env.BTP_BLOCKED_VENUES ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+  return names.length ? [[new RegExp('\\b(?:' + names.map(escapeRe).join('|') + ')\\b', 'i'), 'out-of-area place name']] : [];
+}
+
 export function amountsFromToolResults(toolResults: unknown): Set<number> {
   const out = new Set<number>();
   const visit = (v: unknown, key = '', depth = 0): void => {
@@ -88,7 +95,7 @@ export function checkReply(
   }
 
   const words = new Set<string>();
-  for (const [re, label] of WORD_PATTERNS) if (re.test(plain)) words.add(label);
+  for (const [re, label] of [...WORD_PATTERNS, ...envPlacePatterns()]) if (re.test(plain)) words.add(label);
   for (const label of words) violations.push({ rule: 'word', detail: label });
 
   if (SEAT_COUNT.test(plain)) {
