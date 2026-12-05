@@ -25,7 +25,7 @@ const WORD_PATTERNS: Array<[RegExp, string]> = [
   [/\ball[\s-]*inclusive\b/i, 'all-inclusive'],
   [/\ball[-\u2010-\u2014]in\b/i, 'all-in'],
   [/\ball\s+in\s+(?:price|cost|rate|total)\b/i, 'all-in'],
-  [/\$\s*\d[\d,.]*(?:\s*\+\s*GST)?(?:\s+(?:total|per\s+person|a\s+person|each))?\s*,?\s+all\s+in\b/i, 'all-in'],
+  [/\$\s*\d[\d,.]*(?:\s*\+\s*GST)?(?:\s+(?:total|per\s+person|a\s+person|each))?\s*,?\s+all\s+in\b(?!\s+[a-z])/i, 'all-in'],
   [/\b(?:gst|tax(?:es)?)\s+(?:is\s+|are\s+)?included\b|\binclud(?:es|ing)\s+(?:the\s+)?(?:gst|tax(?:es)?)\b/i, 'GST included'],
   [/\bhealth(?:y|ier|iest)\b/i, 'health claim'],
   [/\bgluten[\s-]*free\b/i, 'health claim'],

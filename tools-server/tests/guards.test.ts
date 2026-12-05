@@ -101,6 +101,7 @@ test('word guard', () => {
     'Put it all in the bowl and mix.', 'Lap cheong is a cured sausage.', 'Ingredients are included.',
     "I can't say whether it's safe for a peanut allergy, so our team will check with Abraham.",
     'It is not safe for a nut allergy, and our team can answer anything else.',
+    'Classes start at $75 + GST, all in Metro Vancouver.',
   ]) {
     assert.deepEqual(rules(t), [], t);
   }
