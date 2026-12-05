@@ -1,6 +1,6 @@
 # Private class quote table (computed in code, Dec 5 2026)
 
-Rule (rate card): private and team class is "from $750 + GST for 10", then "from $75 + GST per person", minimum 10. GST is 5%. Deposit: the rate card says "always 50%". Do NOT state any deposit dollar amount: Abraham has not confirmed the deposit base. Say "a 50% deposit holds the date and our team confirms the amount."
+Rule (rate card): private and team class is "from $750 + GST for 10", then "from $75 + GST per person", minimum 10. GST is 5%. Deposit: the rate card says "always 50%". Do NOT state any deposit dollar amount: Abraham has not confirmed the deposit base. Say "a 50% deposit holds the date."
 The agent copies a row. It never calculates. 9 or fewer, or 21 or more: PRICE UNKNOWN, hand off to the team. Always say "from $X + GST".
 
 | People | Subtotal (from) | GST 5% | Total |
@@ -17,4 +17,4 @@ The agent copies a row. It never calculates. 9 or fewer, or 21 or more: PRICE UN
 | 19 | $1,425.00 + GST | $71.25 | $1,496.25 |
 | 20 | $1,500.00 + GST | $75.00 | $1,575.00 |
 
-Say it like this: "For 12 people it's from $900 + GST, so $945 with GST. A 50% deposit holds your date, and our team confirms the amount, date and final menu."
+Say it like this: "For 12 people it's from $900 + GST, so $945 with GST. A 50% deposit holds the date. Our team confirms the date and final menu."

@@ -23,5 +23,11 @@ cd app && npm install && npm test && npm run dev
 ```
 Leads save to `app/data/leads.json` (git-ignored). Admin view: `/admin` (set `ADMIN_KEY` in production).
 
-## Known stale items
-`app/data/quote_table.md` and `app/data/DEMO_SCRIPT.md` (the demo app's copies) still show a 50% deposit dollar figure. That is superseded: `knowledge/quote_table.md` is the source of truth and shows no deposit amount. Fix the app copy (and its engine/tests) if you touch `app/`.
+
+## How we built it
+
+- Keiki: the live agent, its knowledge docs, 11 test chats, and the free shared iMessage line.
+- Devin: BTP tools server: classes, quote, check-reply.
+- Claude Code: connected to the Keiki and Devin MCP servers (BTP org) to drive agent changes from the terminal.
+- Codex: this web app made deploy-ready.
+- Vercel: hosting.
