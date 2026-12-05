@@ -1,4 +1,5 @@
 import { parseDollarAmounts } from './knowledge.js';
+import { formatMoney } from './quote.js';
 import type { VenueBlocklist } from './venues.js';
 
 export type Violation = { rule: 'price' | 'deposit_amount' | 'venue' | 'word' | 'seat_count'; detail: string };
@@ -71,7 +72,7 @@ export function checkReply(
     if (seen.has(c)) continue;
     seen.add(c);
     if (!opts.allowlist.has(c) && !fromTools.has(c)) {
-      violations.push({ rule: 'price', detail: `$${amount} is not in the rate card or this turn's tool results` });
+      violations.push({ rule: 'price', detail: `${formatMoney(amount)} is not in the rate card or this turn's tool results` });
     }
   }
 
