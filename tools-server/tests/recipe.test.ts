@@ -154,9 +154,9 @@ test('durations and yields', () => {
 
 test('pantry: have vs missing, case and plural insensitive, basics never missing', () => {
   const ings = ['2 cups Flour', '3 large eggs', '1 cup whole milk', '2 ripe tomatoes, diced', '1 tsp kosher salt', 'Freshly ground black pepper', 'Water', 'Butter or margarine'].map(parseIngredient);
-  const { have, missing } = comparePantry(ings, ['flour', 'EGG', 'tomato', 'margarine']);
+  const { have, missing } = comparePantry(ings, ['flour', 'EGG', 'tomato', 'butter']);
   assert.deepEqual(missing, ['whole milk']);
-  assert.ok(have.includes('Flour') && have.includes('large eggs') && have.includes('ripe tomatoes') && have.includes('Butter or margarine'));
+  assert.ok(have.includes('Flour') && have.includes('large eggs') && have.includes('ripe tomatoes') && have.includes('Butter'));
   assert.ok(have.includes('Water') && have.includes('kosher salt'));
 });
 
@@ -299,4 +299,26 @@ test('conflicts are capped per saved item, so every allergy gets reported', () =
     ['milk', 'peanut', 'peanuts'].map((b) => conflicts.filter((c) => c.because === b).length),
     [5, 5, 5],
   );
+});
+
+test('ingredient name ends at plus / or / ( / comma / for the, and drops a container word after a weight', () => {
+  const names = [
+    '2 tbsp olive oil plus extra for the dish',
+    '400g passata or half our basic tomato sauce',
+    '2 tbsp parsley, for the top',
+    '1 tbsp butter (softened)',
+    'Fresh basil for the garnish',
+    '2 cups (500 ml) milk',
+    '90g pack prosciutto',
+    '125 g ball mozzarella',
+    '400g tin chopped tomatoes',
+    '250 ml jar of pesto',
+    '1 pack crackers',
+  ].map((l) => parseIngredient(l).name);
+  assert.deepEqual(names, ['olive oil', 'passata', 'parsley', 'butter', 'Fresh basil', 'milk', 'prosciutto', 'mozzarella', 'chopped tomatoes', 'pesto', 'pack crackers']);
+
+  const ings = ['2 tbsp olive oil plus extra for the dish', '400g passata or half our basic tomato sauce', '90g pack prosciutto'].map(parseIngredient);
+  assert.deepEqual(comparePantry(ings, ['olive oil']), { have: ['olive oil'], missing: ['passata', 'prosciutto'] });
+  assert.deepEqual(comparePantry(ings, ['tomato sauce', 'prosciutto']), { have: ['prosciutto'], missing: ['olive oil', 'passata'] });
+  assert.equal(parseIngredient('400g passata or half our basic tomato sauce').raw, '400g passata or half our basic tomato sauce');
 });
