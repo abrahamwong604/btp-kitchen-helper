@@ -40,11 +40,11 @@ function matchesAudience(classAudience: string, wanted: string): boolean {
   return a.includes(w);
 }
 
-function matchesTopic(name: string, topic: string): boolean {
+/** Number of topic words found in the class name. */
+function topicScore(name: string, topic: string): number {
   const n = name.toLowerCase();
   const words = topic.toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length > 2);
-  if (!words.length) return true;
-  return words.some((w) => n.includes(w.replace(/s$/, '')));
+  return words.filter((w) => n.includes(w.replace(/s$/, ''))).length;
 }
 
 export class ClassService {
@@ -104,13 +104,18 @@ export class ClassService {
 
   async list(filters: ClassFilters): Promise<{ classes: ClassOut[]; note?: string }> {
     const from = filters.from ?? todayInVancouver(new Date(this.now()));
-    const picked = this.opts.classes.filter(
+    let picked = this.opts.classes.filter(
       (c) =>
         c.date >= from &&
         (!filters.to || c.date <= filters.to) &&
-        (!filters.topic || matchesTopic(c.name, filters.topic)) &&
         (!filters.audience || matchesAudience(c.audience, filters.audience)),
     );
+    if (filters.topic) {
+      // Keep only the best matches, so "japanese sando" does not also return other Japanese classes.
+      const topic = filters.topic;
+      const best = Math.max(0, ...picked.map((c) => topicScore(c.name, topic)));
+      picked = best > 0 ? picked.filter((c) => topicScore(c.name, topic) === best) : [];
+    }
     const classes = await Promise.all(
       picked.map(async (c): Promise<ClassOut> => ({
         id: c.id,

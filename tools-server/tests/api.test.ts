@@ -52,6 +52,10 @@ test('/classes filters by date, topic and audience; defaults to today onward', a
   const jan = (await (await req('/classes?from=2027-01-01&to=2027-01-31&topic=dumplings')).json()) as typeof all;
   assert.ok(jan.classes.length > 0);
   assert.ok(jan.classes.every((c) => c.date.startsWith('2027-01') && /dumpling/i.test(c.name)));
+  const sando = (await (await req('/classes?topic=japanese%20sando')).json()) as typeof all;
+  assert.ok(sando.classes.length > 0 && sando.classes.every((c) => c.name === 'Japanese Sando Lab'));
+  const none = (await (await req('/classes?topic=sushi')).json()) as typeof all;
+  assert.equal(none.classes.length, 0);
   const kids = (await (await req('/classes?audience=kids&to=2026-12-31')).json()) as typeof all;
   assert.ok(kids.classes.length > 0 && kids.classes.every((c) => !c.audience.startsWith('adults')));
   assert.equal((await req('/classes?from=Dec5')).status, 400);
