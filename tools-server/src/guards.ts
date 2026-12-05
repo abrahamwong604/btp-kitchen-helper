@@ -25,8 +25,8 @@ const WORD_PATTERNS: Array<[RegExp, string]> = [
   [/\ball[\s-]*inclusive\b/i, 'all-inclusive'],
   [/\ball[-\u2010-\u2014]in\b/i, 'all-in'],
   [/\ball\s+in\s+(?:price|cost|rate|total)\b/i, 'all-in'],
-  // Case-sensitive lookahead: "all in Metro Vancouver" (a place) passes, "all in for the class" does not.
-  [/\$\s*\d[\d,.]*(?:\s*\+\s*(?:GST|gst))?(?:\s+(?:[Tt]otal|[Pp]er\s+person|a\s+person|each))?\s*,?\s+[Aa]ll\s+in\b(?!\s+(?:the\s+)?[A-Z])/, 'all-in'],
+  // "all in Metro Vancouver" (service area) passes; "all in for the class" or "all in the Friday session" does not.
+  [/\$\s*\d[\d,.]*(?:\s*\+\s*(?:GST|gst))?(?:\s+(?:[Tt]otal|[Pp]er\s+person|a\s+person|each))?\s*,?\s+[Aa]ll\s+in\b(?!\s+(?:the\s+)?(?:Metro\s+|Greater\s+)?(?:Vancouver|Lower\s+Mainland|Burnaby|Richmond|BC|B\.C\.)\b)/, 'all-in'],
   [/\b(?:gst|tax(?:es)?)\s+(?:is\s+|are\s+)?included\b|\binclud(?:es|ing)\s+(?:the\s+)?(?:gst|tax(?:es)?)\b/i, 'GST included'],
   [/\bhealth(?:y|ier|iest)\b/i, 'health claim'],
   [/\bgluten[\s-]*free\b/i, 'health claim'],
