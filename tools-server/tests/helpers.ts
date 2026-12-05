@@ -1,4 +1,6 @@
 import { createApp } from '../src/app.js';
+import type { ExtraRouteDeps } from '../src/extra-routes.js';
+import { MemoryPantryStore } from '../src/pantry.js';
 import { ClassService } from '../src/classes.js';
 import { openDb } from '../src/db.js';
 import { buildPriceAllowlist, loadClasses } from '../src/knowledge.js';
@@ -27,7 +29,15 @@ export function fakeDetail(spaceStatus: string) {
   };
 }
 
-export function setup(opts: { status?: (id: string) => string | Error; now?: () => number; rateLimitPerMinute?: number } = {}) {
+export function setup(
+  opts: {
+    status?: (id: string) => string | Error;
+    now?: () => number;
+    rateLimitPerMinute?: number;
+    extra?: ExtraRouteDeps;
+    log?: (line: Record<string, unknown>) => void;
+  } = {},
+) {
   const calls: string[] = [];
   const fetchImpl = async (url: string) => {
     calls.push(url);
@@ -42,7 +52,8 @@ export function setup(opts: { status?: (id: string) => string | Error; now?: () 
   const classes = new ClassService({ classes: loadClasses(), db, venues, fetchImpl, live: true, now });
   const app = createApp({
     apiKey: API_KEY, classes, db, venues, allowlist: buildPriceAllowlist(), now,
-    rateLimitPerMinute: opts.rateLimitPerMinute, log: () => {},
+    rateLimitPerMinute: opts.rateLimitPerMinute, log: opts.log ?? (() => {}),
+    extra: opts.extra ?? { pantry: new MemoryPantryStore(), fetchImpl: async () => { throw new Error('no network in tests'); } },
   });
   const req = (path: string, init: RequestInit = {}, key: string | null = API_KEY) =>
     app.request(path, {

@@ -122,12 +122,12 @@ test('/check-reply uses the runtime venue blocklist and tool results', async () 
   assert.equal((await post('/check-reply', { tool_results: {} })).status, 400);
 });
 
-test('OpenAPI document validates and lists the four tools', async () => {
+test('OpenAPI document validates and lists the six tools', async () => {
   const { req } = setup();
   const doc = await (await req('/openapi.json', {}, null)).json();
   const api = (await SwaggerParser.validate(structuredClone(doc))) as unknown as { paths: Record<string, Record<string, { operationId: string }>> };
   const ops = Object.values(api.paths).flatMap((p) => Object.values(p).map((o) => o.operationId)).sort();
-  assert.deepEqual(ops, ['checkReply', 'createDepositLink', 'listClasses', 'quotePrivate']);
+  assert.deepEqual(ops, ['checkReply', 'createDepositLink', 'listClasses', 'pantryMemory', 'quotePrivate', 'recipeFromUrl']);
   assert.deepEqual((doc as { components: unknown }).components, { securitySchemes: { ApiKeyAuth: { type: 'apiKey', in: 'header', name: 'X-API-Key' } } });
   assert.ok(!JSON.stringify(doc).includes(API_KEY));
 });
