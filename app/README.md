@@ -28,10 +28,9 @@ Import the repository into Vercel, optionally configure `ADMIN_KEY` and AI envir
 
 ## How we built it
 
-- Keiki: the live agent, its knowledge docs, 11 test chats, and the free shared iMessage line.
-- Devin: BTP tools server: classes, quote, check-reply.
-- Claude Code: connected to the Keiki and Devin MCP servers (BTP org) to drive agent changes from the terminal.
-- Codex: this web app made deploy-ready.
+- Keiki: one agent on one number, with specialist skills behind it (Keiki agent group), knowledge docs, escalations to the Handoffs queue, and the free shared iMessage line.
+- Devin: BTP tools server PR #2: classes, quote, check-reply; 27 tests.
+- Codex: this web app + review of Devin's PR.
 - Vercel: hosting.
 
 ## Approvals & failure handling
