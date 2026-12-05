@@ -4,6 +4,7 @@ import { timingSafeEqual } from 'node:crypto';
 import type { ClassService } from './classes.js';
 import type { Db } from './db.js';
 import { checkReply } from './guards.js';
+import { type ExtraRouteDeps, registerExtraRoutes } from './extra-routes.js';
 import { buildOpenApi } from './openapi.js';
 import { DEPOSIT_TEXT, quotePrivate } from './quote.js';
 import type { VenueBlocklist } from './venues.js';
@@ -18,6 +19,7 @@ export type AppDeps = {
   rateLimitPerMinute?: number;
   log?: (line: Record<string, unknown>) => void;
   now?: () => number;
+  extra?: ExtraRouteDeps;
 };
 
 const QUOTE_NOTES = [
@@ -113,6 +115,8 @@ export function createApp(deps: AppDeps) {
     if (typeof text !== 'string' || text.length > 5000) return c.json({ error: 'text is required (max 5000 chars)' }, 400);
     return c.json(checkReply(text, body?.tool_results, { allowlist: deps.allowlist, venues: deps.venues }));
   });
+
+  registerExtraRoutes(app, deps.extra);
 
   app.notFound((c) => c.json({ error: 'not found' }, 404));
   app.onError((_err, c) => c.json({ error: 'internal error' }, 500));
