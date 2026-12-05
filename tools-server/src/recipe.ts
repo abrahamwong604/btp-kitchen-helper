@@ -128,10 +128,9 @@ const CONTAINER = /^\s*(?:packs?|packets?|balls?|tins?|cans?|jars?|bunch(?:es)?|
 const NAME_END = /\s+plus\s|\s+or\s|\s+\(|,|\s+for\s+the\s/i;
 
 function ingredientName(rest: string): string {
-  const t = rest.trim();
+  const t = rest.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
   const end = t.search(NAME_END);
   const s = (end > 0 ? t.slice(0, end) : t)
-    .replace(/\([^)]*\)/g, ' ')
     .replace(/^\s*of\s+/i, '')
     .split(/,|;|\s+-\s+/)[0]
     .replace(/\s+(?:to taste|as needed|for serving|for garnish)\b.*$/i, '')

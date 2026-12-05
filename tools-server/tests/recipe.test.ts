@@ -322,3 +322,9 @@ test('ingredient name ends at plus / or / ( / comma / for the, and drops a conta
   assert.deepEqual(comparePantry(ings, ['tomato sauce', 'prosciutto']), { have: ['prosciutto'], missing: ['olive oil', 'passata'] });
   assert.equal(parseIngredient('400g passata or half our basic tomato sauce').raw, '400g passata or half our basic tomato sauce');
 });
+
+test('a closed parenthetical inside a name is dropped, not used as the cut point', () => {
+  assert.equal(parseIngredient('1 cup light (or dark) brown sugar').name, 'light brown sugar');
+  assert.equal(parseIngredient('2 tbsp olive oil (about 30 ml').name, 'olive oil');
+  assert.deepEqual(comparePantry([parseIngredient('1 cup light (or dark) brown sugar')], ['light brown sugar']).missing, []);
+});
