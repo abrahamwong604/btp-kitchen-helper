@@ -114,13 +114,20 @@ export function registerExtraRoutes(app: Hono, deps: ExtraRouteDeps = {}) {
     if (note === undefined && allergies === undefined && dislikes === undefined) return badRequest(c, 'send note, allergies or dislikes');
 
     const parsed = typeof note === 'string' ? parseNote(note) : { allergies: [], dislikes: [] };
+    const sentAllergies = sanitiseEntries(allergies);
+    const sentDislikes = sanitiseEntries(dislikes);
+    // A list counts only if it is explicitly empty or has a valid item: ["  "] must not wipe a saved list.
+    const counts = (raw: unknown[] | undefined, valid: unknown[]) => raw !== undefined && (raw.length === 0 || valid.length > 0);
     const change: Change = {
-      allergies: dedupe([...sanitiseEntries(allergies), ...parsed.allergies]),
-      dislikes: dedupe([...sanitiseEntries(dislikes), ...parsed.dislikes]),
-      hasAllergies: allergies !== undefined || parsed.allergies.length > 0,
-      hasDislikes: dislikes !== undefined || parsed.dislikes.length > 0,
+      allergies: dedupe([...sentAllergies, ...parsed.allergies]),
+      dislikes: dedupe([...sentDislikes, ...parsed.dislikes]),
+      hasAllergies: counts(allergies, sentAllergies) || parsed.allergies.length > 0,
+      hasDislikes: counts(dislikes, sentDislikes) || parsed.dislikes.length > 0,
     };
-    if (!change.allergies.length && !change.dislikes.length && (mode !== 'replace' || typeof note === 'string')) {
+    if (
+      (!change.hasAllergies && !change.hasDislikes) ||
+      (!change.allergies.length && !change.dislikes.length && (mode !== 'replace' || typeof note === 'string'))
+    ) {
       return c.json({ ok: false, error: 'bad_note', say: 'I didn\'t catch that, so could you say it like "Sam is allergic to peanuts" or "no cilantro"?' });
     }
 

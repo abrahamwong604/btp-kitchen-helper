@@ -31,3 +31,17 @@ test('note parsing: a repeated allergy verb starts a new item', () => {
 test('phone: 10-digit and +1 forms give the same key', () => {
   assert.equal(normalisePhone('6045550123'), normalisePhone('+1 604 555 0123'));
 });
+
+test('pantry-memory: replace with only blank allergy items keeps the saved list', async () => {
+  const { MemoryPantryStore } = await import('../src/pantry.js');
+  const { setup } = await import('./helpers.js');
+  const pantry = new MemoryPantryStore();
+  const fetchImpl = (async () => new Response('', { status: 404 })) as typeof fetch;
+  const { post } = setup({ extra: { fetchImpl, lookup: async () => [{ address: '93.184.215.14', family: 4 }], pantry } });
+  const phone = '+1 604 555 0123';
+  await post('/pantry-memory', { action: 'set', phone, note: 'Sam is allergic to peanuts' });
+  const r = (await (await post('/pantry-memory', { action: 'set', phone, mode: 'replace', allergies: ['  '] })).json()) as { ok: boolean };
+  assert.equal(r.ok, false);
+  const g = (await (await post('/pantry-memory', { action: 'get', phone })).json()) as { allergies: Array<{ item: string }> };
+  assert.deepEqual(items(g.allergies), ['peanuts']);
+});
