@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { classes, readData, today } from './data';
 import cal from '../data/private_calendar.json';
 import { hasVenue } from './blocked';
+import { recipeFromMessage } from './recipeLink';
 
 export type Quote = { id: string; people: number; date: string; subtotal: number; gst: number; total: number; status: 'pending_owner_approval' | 'approved' | 'declined'; contact?: string };
 export const PER_PERSON = 75; // rate_card.md: private/team class "from $75 + GST per person", minimum 10
@@ -56,7 +57,7 @@ ${readData('recipes_tips.md').slice(0, 4500)}`;
 
 export type BrainResult = { reply: string; quote?: Quote; handoff?: { reason: string }; model: string; tools: string[]; live: boolean };
 
-export async function runBrain(messages: { role: 'user' | 'assistant'; content: string }[]): Promise<BrainResult> {
+export async function runBrain(messages: { role: 'user' | 'assistant'; content: string }[], opts: { image?: string; prefs?: string } = {}): Promise<BrainResult> {
   let quote: Quote | undefined; let handoff: { reason: string } | undefined; const used: string[] = []; const allowed = baseAllowed();
   const tools = {
     find_classes: tool({ description: 'List upcoming public Bow to Plates classes. Optional topic (e.g. dumpling, pizza) and month number.', inputSchema: z.object({ topic: z.string().optional(), month: z.number().int().min(1).max(12).optional(), kids: z.boolean().optional() }),
@@ -67,21 +68,49 @@ export async function runBrain(messages: { role: 'user' | 'assistant'; content: 
       execute: async ({ reason }) => { used.push('handoff_to_owner'); handoff = { reason }; return { ok: true, say: 'Abraham will reply personally.' }; } }),
   };
   const msgs: ModelMessage[] = messages.slice(-12).map(m => ({ role: m.role, content: m.content.slice(0, 1000) }));
+  const link = await recipeFromMessage(messages[messages.length - 1].content);
+  if (link) {
+    const lm = msgs[msgs.length - 1];
+    msgs[msgs.length - 1] = { role: 'user', content: String(lm.content) + (link.recipe ? `\n\n(RECIPE LINK FETCHED from ${link.url}. Use only this recipe. Say its name, ask how many people if unknown, list anything they may be missing, rescale, then start the step-by-step cook-along that waits for "next".)\n${link.recipe}` : `\n\n(I could not open that link: ${link.error}. Say so in one line and ask them to paste the ingredients and steps as text.)`) };
+  }
+  if (opts.image) {
+    // Fridge or food photo: attach it to the newest user message so the vision model can see it.
+    const lastMsg = msgs[msgs.length - 1];
+    msgs[msgs.length - 1] = { role: 'user', content: [{ type: 'image', image: opts.image }, { type: 'text', text: String(lastMsg.content) + '\n\n(PHOTO ATTACHED. Start with "I see:" and list the ingredients or what you notice in it, in one short line. Then answer: for a fridge or pantry photo give 3 dinner ideas from different cuisines using what you see; for a cooking photo give the fix.)' }] } as ModelMessage;
+  }
+  const prefsNote = opts.prefs ? `\n\nHOUSEHOLD NOTES (the user saved these; always respect them and tag ideas, e.g. "nut-free ✓"): ${opts.prefs.replace(/[`$]/g, '')}` : '';
   let extra = '';
   for (let attempt = 0; attempt < 3; attempt++) {
     let r;
     try {
-      r = await generateText({ model: MODEL, system: SYSTEM() + extra, messages: msgs, tools, stopWhen: stepCountIs(4), temperature: 0.3,
+      r = await generateText({ model: MODEL, system: SYSTEM() + prefsNote + extra, messages: msgs, tools, stopWhen: stepCountIs(4), temperature: 0.3,
       providerOptions: { gateway: { models: ['openai/gpt-4.1-mini', 'google/gemini-2.5-flash'] } }, abortSignal: AbortSignal.timeout(attempt ? 14000 : 28000) });
     } catch (e: any) {
       // one retry on timeout or a transient gateway error before the route shows the scripted fallback
       if (attempt === 0) { console.error('brain_retry', e?.message); continue; }
       throw e;
     }
-    const text = r.text.trim().replace(/\*\*/g, '');
+    const text = fixStepNumber(messages, r.text.trim().replace(/\*\*/g, '').replace(/\bgluten[- ]free\b/gi, 'without wheat (check labels)'));
     const errs = checkReply(text, allowed);
     if (text && !errs.length) return { reply: text, quote, handoff, model: (r.response?.modelId) || MODEL, tools: used, live: true };
     extra = `\n\nYour previous draft broke rules: ${errs.join('; ') || 'empty'}. Rewrite without that.`;
   }
   throw new Error('guard_failed');
+}
+
+// Cook-along: the first "next" after the ingredient list is Step 1. Renumber "Step X of N" from the chat so far.
+function fixStepNumber(history: { role: string; content: string }[], text: string): string {
+  const m = text.match(/^(\s*(?:⏱[^\n]*?)?)Step (\d+) of (\d+)/);
+  if (!m) return text;
+  let prev = 0;
+  for (let i = history.length - 1; i >= 0; i--) {
+    const h = history[i]; if (h.role !== 'assistant') continue;
+    const s = h.content.match(/Step (\d+) of \d+/);
+    if (s) { prev = Number(s[1]); break; }
+    if (/before we start|say 'next'|say "next"|ready\?/i.test(h.content)) { prev = 0; break; }
+  }
+  const lastUser = [...history].reverse().find(h => h.role === 'user')?.content.trim().toLowerCase() || '';
+  const want = /^back\b/.test(lastUser) ? Math.max(1, prev - 1) : /^(next|done|ok|okay|ready)\b/.test(lastUser) ? prev + 1 : Number(m[2]);
+  if (want === Number(m[2]) || want > Number(m[3])) return text;
+  return text.replace(/Step \d+ of (\d+)/, `Step ${want} of $1`);
 }
