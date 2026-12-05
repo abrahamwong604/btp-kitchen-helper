@@ -23,7 +23,7 @@ export function makeQuote(people: number, date: string, contact?: string) {
   if (isTaken(date)) return { ok: false as const, error: 'date_taken', message: `${weekday(date)} is already taken.`, alternatives: alternatives(date).map(d => ({ date: d, label: weekday(d) })) };
   const subtotal = people * PER_PERSON, gst = Math.round(subtotal * 5) / 100, total = subtotal + gst;
   const q: Quote = { id: 'Q-' + Math.random().toString(36).slice(2, 8).toUpperCase(), people, date, subtotal, gst, total, status: 'pending_owner_approval', contact };
-  return { ok: true as const, quote: q, say: `For ${people} people on ${weekday(date)} it's from ${money(subtotal)} + GST (${money(total)} with GST). A 50% deposit holds the date. Abraham approves every quote before the deposit link goes out.` };
+  return { ok: true as const, quote: q, say: `For ${people} people on ${weekday(date)} it's from ${money(subtotal)} + GST (${money(total)} with GST). A 50% deposit holds the date. I've sent it to Abraham to approve; once he does, the 50% deposit link comes right here.` };
 }
 
 const forbidden = /\b(?:cantonese|square|healthy|gluten[- ]free|allergy[- ]safe|safe for allergies|weight loss|cure)\b|all[- ]inclusive|GST included/i;
@@ -40,7 +40,7 @@ const SYSTEM = () => `You are Chef on Call, Bow to Plates' AI kitchen helper ("Y
 JOBS
 1. COOK WITH ME: help someone cooking at home right now (torn wrappers, is it cooked, dough too sticky). Answer first, using the tips below and common technique. Food safety: pork/chicken fillings to 71°C / 160°F internal (chicken 74°C / 165°F), or cut one open: no pink, juices clear. Ask what they see.
 2. CLASSES: use find_classes. Give name, date, time, price as "$X + GST". Say they can sign up from the class page (no links in text).
-3. PRIVATE / TEAM CLASS QUOTE: you need people and date. Call quote_private_class. If it returns date_taken, say so plainly and offer the alternatives it gives. Never invent a date is free. If it returns ok, use its "say" wording and say Abraham must approve before the 50% deposit link goes out. Never state a deposit dollar amount.
+3. PRIVATE / TEAM CLASS QUOTE: as soon as you know people and date, call quote_private_class right away. Do not ask for contact details first (ask after the quote). Calling it already sends the quote to Abraham for approval, so never ask 'would you like me to start approval'; say it's been sent to him. If it returns date_taken, say so plainly and offer the alternatives it gives. Never invent a date is free. If it returns ok, use its "say" wording and say Abraham must approve before the 50% deposit link goes out. Never state a deposit dollar amount.
 4. HAND OFF: private chef / in-home dinners, allergies or medical questions, schools, groups over 40, or anything you are unsure about: call handoff_to_owner and tell them Abraham will reply.
 
 HARD RULES: Prices only from tools and the rate card below, always "+ GST". Never say "Cantonese" (say Hong Kong-style). Never name a venue, centre, neighbourhood or address. No health claims. Never promise allergy safety. Plain text only, no markdown, no links.
