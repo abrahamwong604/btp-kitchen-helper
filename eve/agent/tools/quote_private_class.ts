@@ -1,6 +1,6 @@
 import { defineTool } from "eve/tools";
 import { z } from "zod";
-import { PER_PERSON, alternatives, isTaken, today } from "../lib/shared";
+import { alternatives, isTaken, today } from "../lib/shared";
 export default defineTool({
   description: "Check a date and quote a private/team cooking class from the rate card. Returns date_taken with alternatives when the date is booked.",
   inputSchema: z.object({ people: z.number().int(), date: z.string().describe("YYYY-MM-DD") }),
@@ -9,7 +9,13 @@ export default defineTool({
     if (people < 10) return { ok: false, error: "below_minimum", note: "Private classes start at 10 people, from $750 + GST." };
     if (people > 40) return { ok: false, error: "too_large", note: "Hand off to Abraham." };
     if (isTaken(date)) return { ok: false, error: "date_taken", alternatives: alternatives(date) };
-    const subtotal = people * PER_PERSON; const total = Math.round(subtotal * 105) / 100;
-    return { ok: true, id: "Q-" + Math.random().toString(36).slice(2, 8).toUpperCase(), people, date, subtotal, total, status: "pending_owner_approval", say: `from $${subtotal.toLocaleString("en-US")} + GST ($${total.toLocaleString("en-US", { minimumFractionDigits: 2 })} with GST). A 50% deposit holds the date.` };
+    // Price comes from Devin's tools server (btp-devin-tools on Vercel), the single source for rate-card math.
+    const base = process.env.DEVIN_TOOLS_URL || "https://btp-devin-tools-btp-d97a.vercel.app";
+    try {
+      const r = await fetch(base + "/quote", { method: "POST", headers: { "content-type": "application/json", "x-api-key": process.env.DEVIN_TOOLS_KEY ?? "" }, body: JSON.stringify({ people }), signal: AbortSignal.timeout(8000) });
+      if (!r.ok) return { ok: false, error: "tools_down", status: r.status };
+      const q = (await r.json()) as Record<string, unknown>;
+      return { ok: true, people, date, devin_quote: q, status: "pending_owner_approval", say: `${q.from_text ?? ""}${q.total_text ? ", so " + q.total_text : ""}. A 50% deposit holds the date once Abraham approves.` };
+    } catch { return { ok: false, error: "tools_down" }; }
   },
 });
