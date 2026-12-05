@@ -37,3 +37,19 @@
 .prefs{font-size:14px;color:#2f4a3a;background:#eef6f0;padding:6px 12px;display:flex;align-items:center;gap:8px}.prefs button{border:0;background:none;font-size:16px;cursor:pointer;min-height:32px}
 .bar input{min-width:0;width:100%}.bar .send{flex:0 0 auto}.bar{align-items:center}
 .moreBtn{display:block;width:100%;text-align:left;border:0;background:none;font:inherit;font-weight:600;min-height:44px;cursor:pointer;color:#22302a;padding:0}.moreBody p{font-size:15px;color:#22302a}
+
+/* Spice pass 12:58 MT: warm accents, food art, gentle motion */
+body{background:radial-gradient(circle at 10% 0%,#ffe2c4 0,transparent 40%),radial-gradient(circle at 90% 10%,#ffd3c9 0,transparent 35%),#f8efe2}
+h1{color:#b8401f}.brand{color:#c0682e}
+.foodart{display:flex;justify-content:center;gap:10px;font-size:30px;margin-bottom:4px}
+.foodart span{display:inline-block;animation:bob 2.4s ease-in-out infinite}.foodart span:nth-child(2n){animation-delay:.4s}.foodart span:nth-child(3n){animation-delay:.8s}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.phone{background:linear-gradient(90deg,#b8401f,#e0782c)}
+.row{animation:rise .28s ease-out}@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.assistant .bubble{background:#fff4e6;border:1px solid #f3d9b8}
+.bubble .idea{border-left:4px solid #e0782c;box-shadow:0 1px 4px rgba(184,64,31,.08);transition:transform .15s}.bubble .idea:hover{transform:translateX(2px)}
+.bubble .idea .num{background:#b8401f}
+.trick{display:flex;flex-direction:column;gap:2px;background:#fff8d6;border:1px dashed #d4a017;border-radius:12px;padding:8px 10px;margin:8px 0}.trick b{color:#8a5a00;font-size:14px}
+.qr{background:#b8401f;border-color:#b8401f}.chip{border-color:#e0782c;color:#9a3a18}.send{background:#b8401f}
+.user .bubble{background:#2f4a3a}
+@media (prefers-reduced-motion:reduce){.foodart span,.row{animation:none}}

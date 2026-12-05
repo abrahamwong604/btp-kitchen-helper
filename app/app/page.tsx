@@ -62,7 +62,7 @@ export default function Page() {
 
   return (
     <main className="wrap">
-      <header className="top"><div className="brand">BOW TO PLATES</div><h1>Chef on Call</h1><p className="sub">Your chef, after class.</p></header>
+      <header className="top"><div className="foodart" aria-hidden="true"><span>🥟</span><span>🌮</span><span>🍝</span><span>🍛</span><span>🥘</span><span>🍜</span></div><div className="brand">BOW TO PLATES</div><h1>Chef on Call</h1><p className="sub">Bold weeknight dinners from any cuisine. Your chef, after class.</p></header>
       <a className="phone" href="sms:+17796251378">Text this number: <b>+1 779 625 1378</b></a>
       <section className="chat" aria-label="Chat">
         <div className="log">
@@ -112,6 +112,8 @@ function Rich({ text }: { text: string }) {
   return <>{lines.map((l, i) => {
     const n = l.match(/^\s*([1-9])[).]\s+(.*)$/);
     if (n) return <div key={i} className="idea"><span className="num">{n[1]}</span><span>{n[2]}</span></div>;
+    const tr = l.match(/^\s*(?:👨‍🍳\s*)?Chef'?s trick:\s*(.*)$/i);
+    if (tr) return <div key={i} className="trick"><b>👨‍🍳 Chef's trick</b><span>{tr[1]}</span></div>;
     const d = l.match(/^\s*[-•]\s+(.*)$/);
     if (d) return <div key={i} className="li">{d[1]}</div>;
     return l.trim() ? <p key={i} className="ln">{l}</p> : <div key={i} className="gap" />;
