@@ -22,6 +22,7 @@ Owner (Abraham) <-- approve card on the web, or text "YES Q-XXXXXX" --> /api/app
 | `eve/` | The eve application: `agent/instructions.md`, `agent/tools/*` (quote with taken-date failure, deposit link gated by `approval: always()`), `agent/channels/eve.ts` |
 | `app/` | Next.js app on Vercel: one-screen chat, owner Approve/Decline card, `/api/chat`, `/api/approve`, `/api/sms` (text path for Keiki), `/deposit/[id]` demo page |
 | `app/data/` | Public class list, rate card, cooking tips, demo private-class calendar |
+| `tools-server/` (Devin) | Devin's BTP tools server (classes, quote, check-reply), live as `btp-devin-tools` on Vercel and called by the Keiki agent. Code: [PR #2](https://github.com/abrahamwong604/btp-kitchen-helper/pull/2), branch `devin/1796493909-tools-server` |
 
 ## Approvals (human in the loop)
 - Every private or team quote is created with status `pending_owner_approval`. Nothing is sent to the client until Abraham approves.
