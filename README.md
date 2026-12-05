@@ -1,0 +1,27 @@
+# btp-kitchen-helper
+
+Customer-facing agent for Bow to Plates (BTP), a Vancouver cooking-class business run by chef Abraham Wong. One agent, three jobs: AI chef (cook with me), class concierge (real classes, prices from the rate card, sign-up links), and chef on demand / private events (quote for 10-20 people; private chef price is set by Abraham).
+
+## For Devin: do Plan A
+The agent already lives in Keiki: **Bow to Plates Kitchen Helper**, agent id `bdb74285-f4a1-4cc4-82d6-ce6dac0cff60` (Keiki org BTP). Your job is Plan A: build the BTP tools server that this agent calls. The full task is in [`DEVIN_PLAN_A.md`](DEVIN_PLAN_A.md) (also posted as the GitHub issue). Put the code in a new `tools-server/` folder. Read `SPEC.md` and `SYSTEM_PROMPT.md` first.
+
+Hard rules (all code, tests and copy): never call BTP food "Cantonese"; never show a venue, centre name or address; prices only from `knowledge/rate_card.md` and `knowledge/quote_table.md`; no deposit dollar amounts until Abraham confirms; private chef price is UNKNOWN (Abraham sets it); no health claims; no real customer names or emails; no secrets in the repo; nothing is sent, paid, posted or deployed by the code.
+
+## What is in the repo
+| Path | What |
+|---|---|
+| `DEVIN_PLAN_A.md` | The task for Devin (tools server for Keiki) |
+| `DEVIN_PROMPT.md` | Longer original prompt. Plan A at the top; Plan B (standalone web chat) is the fallback. Deposit amounts in it are superseded: none yet. |
+| `SPEC.md`, `SYSTEM_PROMPT.md`, `DEMO_SCRIPT.md` | Architecture, agent rules, 3-minute demo and test chats |
+| `KEIKI_SETUP.md`, `KEIKI_AGENT_PROMPT_DEPLOYED.md` | How the Keiki agent was set up, and the prompt deployed to it |
+| `knowledge/` | classes (snapshot Dec 5 2026), rate card, quote table, private offers, FAQ, cooking tips |
+| `app/` | Next.js demo chat. Works with no AI key via a scripted engine. See `app/README.md`. |
+
+## Run the demo app locally
+```
+cd app && npm install && npm test && npm run dev
+```
+Leads save to `app/data/leads.json` (git-ignored). Admin view: `/admin` (set `ADMIN_KEY` in production).
+
+## Known stale items
+`app/data/quote_table.md` and `app/data/DEMO_SCRIPT.md` (the demo app's copies) still show a 50% deposit dollar figure. That is superseded: `knowledge/quote_table.md` is the source of truth and shows no deposit amount. Fix the app copy (and its engine/tests) if you touch `app/`.
