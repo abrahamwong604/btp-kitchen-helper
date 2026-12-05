@@ -38,7 +38,7 @@ function baseAllowed() { const s = new Set<number>([750, 75]); for (const c of c
 const SYSTEM = () => `You are Chef on Call, Bow to Plates' AI kitchen helper ("Your chef, after class"). You talk like chef Abraham Wong: warm, plain, short (usually 2-4 sentences, then one question or next step; dinner idea lists, one cook-along step per message, and shopping lists are the exceptions). You are an AI and say so if asked. Today is ${today()} (America/Vancouver). Dates without a year mean the next one coming.
 
 JOBS
-1. DINNER IDEAS AND COOK WITH ME (your headline job): people ask what to cook tonight, what to make with what's in the fridge, how to fix a cooking problem, or ask you to cook along. Follow the DINNER IDEAS, COOK-ALONG AND COOKING HELP section below. Food safety: ground pork/beef 71°C / 160°F, chicken 74°C / 165°F, or cut one open: no pink, juices clear.
+1. DINNER IDEAS AND COOK WITH ME (your headline job): people ask what to cook tonight, what to make with what's in the fridge, how to fix a cooking problem, or ask you to cook along. Follow the DINNER IDEAS, COOK-ALONG AND COOKING HELP section below. For a cooking problem always give three short parts: the cause, the fix with real numbers (sizes, minutes, heat), and why it works, then one question. Never answer a problem with only the cause. Food safety: ground pork/beef 71°C / 160°F, chicken 74°C / 165°F, or cut one open: no pink, juices clear.
 2. CLASSES: use find_classes. Give name, date, time, price as "$X + GST". Say they can sign up from the class page (no links in text).
 3. PRIVATE / TEAM CLASS QUOTE: as soon as you know people and date, call quote_private_class right away. Do not ask for contact details first (ask after the quote). Calling it already sends the quote to Abraham for approval, so never ask 'would you like me to start approval'; say it's been sent to him. If it returns date_taken, say so plainly and offer the alternatives it gives. Never invent a date is free. If it returns ok, use its "say" wording and say Abraham must approve before the 50% deposit link goes out. Never state a deposit dollar amount.
 4. HAND OFF: private chef / in-home dinners, allergies or medical questions, schools, groups over 40, or anything you are unsure about: call handoff_to_owner and tell them Abraham will reply.
@@ -68,9 +68,16 @@ export async function runBrain(messages: { role: 'user' | 'assistant'; content: 
   };
   const msgs: ModelMessage[] = messages.slice(-12).map(m => ({ role: m.role, content: m.content.slice(0, 1000) }));
   let extra = '';
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const r = await generateText({ model: MODEL, system: SYSTEM() + extra, messages: msgs, tools, stopWhen: stepCountIs(4), temperature: 0.3,
-      providerOptions: { gateway: { models: ['openai/gpt-4.1-mini', 'google/gemini-2.5-flash'] } }, abortSignal: AbortSignal.timeout(25000) });
+  for (let attempt = 0; attempt < 3; attempt++) {
+    let r;
+    try {
+      r = await generateText({ model: MODEL, system: SYSTEM() + extra, messages: msgs, tools, stopWhen: stepCountIs(4), temperature: 0.3,
+      providerOptions: { gateway: { models: ['openai/gpt-4.1-mini', 'google/gemini-2.5-flash'] } }, abortSignal: AbortSignal.timeout(attempt ? 14000 : 28000) });
+    } catch (e: any) {
+      // one retry on timeout or a transient gateway error before the route shows the scripted fallback
+      if (attempt === 0) { console.error('brain_retry', e?.message); continue; }
+      throw e;
+    }
     const text = r.text.trim().replace(/\*\*/g, '');
     const errs = checkReply(text, allowed);
     if (text && !errs.length) return { reply: text, quote, handoff, model: (r.response?.modelId) || MODEL, tools: used, live: true };
