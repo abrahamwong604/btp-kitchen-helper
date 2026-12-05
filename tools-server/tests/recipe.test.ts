@@ -328,3 +328,9 @@ test('a closed parenthetical inside a name is dropped, not used as the cut point
   assert.equal(parseIngredient('2 tbsp olive oil (about 30 ml').name, 'olive oil');
   assert.deepEqual(comparePantry([parseIngredient('1 cup light (or dark) brown sugar')], ['light brown sugar']).missing, []);
 });
+
+test('a conflict found only in an alternative names the whole line, not the first option', () => {
+  const ings = ['2 tbsp olive oil or butter', '2 tbsp butter'].map(parseIngredient);
+  const got = findConflicts(ings, { allergies: [{ item: 'dairy' }], dislikes: [] }).map((c) => c.ingredient);
+  assert.deepEqual(got, ['2 tbsp olive oil or butter', 'butter']);
+});

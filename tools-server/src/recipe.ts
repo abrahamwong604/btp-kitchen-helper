@@ -488,7 +488,7 @@ export function findConflicts(ingredients: Ingredient[], record: Pick<PantryReco
       for (const ing of ingredients) {
         if (n >= MAX_CONFLICTS_PER_ITEM) break;
         if (itemMatches(e.item, ing.raw)) {
-          out.push({ ingredient: ing.name, because: e.item, kind, ...(e.who ? { who: e.who } : {}) });
+          out.push({ ingredient: itemMatches(e.item, ing.name) ? ing.name : ing.raw, because: e.item, kind, ...(e.who ? { who: e.who } : {}) });
           n++;
         }
       }
