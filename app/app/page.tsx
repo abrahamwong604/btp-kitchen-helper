@@ -3,12 +3,12 @@ import { useEffect, useRef, useState } from 'react';
 
 type Quote = { id: string; people: number; date: string; subtotal: number; gst: number; total: number; status: string };
 type Msg = { role: 'user' | 'assistant'; content: string; meta?: string; fallback?: boolean; quote?: Quote; deposit?: { amount: number; link: string; note: string } | null; owner?: boolean };
-const STARTERS = ['My wrappers keep tearing', 'Is my dumpling cooked?', 'Quote a team of 25 on Jan 20'];
+const STARTERS = ["What's for dinner tonight?", 'Cook with me', 'My wrappers keep tearing', 'Is my dumpling cooked?', 'Quote a team of 25 on Jan 20'];
 const $ = (n: number) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const nice = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
 
 export default function Page() {
-  const [msgs, setMsgs] = useState<Msg[]>([{ role: 'assistant', content: "Hi! I'm Chef on Call, Abraham's AI kitchen helper. Cooking right now, or planning a class for your team? Ask me anything." }]);
+  const [msgs, setMsgs] = useState<Msg[]>([{ role: 'assistant', content: "Hi! I'm Chef on Call, Abraham's AI kitchen helper. Not sure what to cook tonight? Tell me what's in your fridge, how many are eating and how long you have, and I'll suggest dinners, then cook along with you step by step. Or ask me anything about classes." }]);
   const [text, setText] = useState(''); const [busy, setBusy] = useState(false); const [deciding, setDeciding] = useState('');
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [msgs, busy]);
