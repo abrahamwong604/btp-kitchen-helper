@@ -1,9 +1,21 @@
-import {NextResponse} from 'next/server';
-import {route,type Message,type State} from '../../../lib/engine';
-import {guard} from '../../../lib/guards';
-import {wordReply} from '../../../lib/llm';
-import {saveLead} from '../../../lib/leads';
-export const runtime='nodejs';
-const limits=new Map<string,{count:number,until:number}>();
-export async function POST(req:Request){const ip=req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()||'local'; const now=Date.now();let bucket=limits.get(ip);if(!bucket||bucket.until<now){bucket={count:0,until:now+3600000};limits.set(ip,bucket);}if(++bucket.count>30)return NextResponse.json({error:'Please try again later.'},{status:429});
- try{const body=await req.json();if(!Array.isArray(body.messages)||body.messages.length===0)return NextResponse.json({error:'A message is required.'},{status:400});const messages:Message[]=body.messages.slice(-30).filter((m:Message)=>['user','assistant'].includes(m.role)&&typeof m.content==='string').map((m:Message)=>({role:m.role,content:m.content.slice(0,1000)}));const last=messages.at(-1);if(!last||last.role!=='user')return NextResponse.json({error:'A user message is required.'},{status:400});if(body.messages.at(-1).content.length>1000)return NextResponse.json({error:'Message is too long.'},{status:400});const state=(body.state&&typeof body.state==='object'?body.state:{}) as State;const plan=route(last.content,state); let reply=await wordReply(plan,messages);let hits=guard(reply,plan.noPrice);if(hits.length){console.warn('Reply guard hit:',hits.join(', '));reply=plan.reply;}if(guard(reply,plan.noPrice).length)reply="I'm not sure, and I don't want to guess. What email can the team use to follow up?";let leadSaved=false;if(plan.leadReady){try{await saveLead(plan.state,[...messages,{role:'assistant',content:reply}]);plan.state.saved=true;leadSaved=true;}catch{reply='I could not save your request just now. Please try again.';}}return NextResponse.json({reply,cards:plan.cards,mode:plan.mode,state:plan.state,leadSaved,quote:plan.quote});}catch{return NextResponse.json({error:'Unable to process that message.'},{status:400});}}
+import { NextResponse } from 'next/server';
+import { runBrain } from '../../../lib/brain';
+import { saveQuote } from '../../../lib/approvals';
+import { route } from '../../../lib/engine';
+export const runtime = 'nodejs';
+export const maxDuration = 60;
+export async function POST(req: Request) {
+  let messages: { role: 'user' | 'assistant'; content: string }[] = [];
+  try { const b = await req.json(); messages = (b.messages || []).filter((m: any) => (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string').slice(-12); } catch { return NextResponse.json({ error: 'Bad request' }, { status: 400 }); }
+  if (!messages.length || messages.at(-1)!.role !== 'user') return NextResponse.json({ error: 'A user message is required.' }, { status: 400 });
+  const t0 = Date.now();
+  try {
+    const r = await runBrain(messages);
+    if (r.quote) saveQuote(r.quote);
+    return NextResponse.json({ ...r, ms: Date.now() - t0 });
+  } catch (e: any) {
+    console.error('brain_error', e?.message);
+    const plan = route(messages.at(-1)!.content, {});
+    return NextResponse.json({ reply: plan.reply, live: false, fallback: true, error: String(e?.message || e).slice(0, 200), model: 'scripted-fallback', tools: [], ms: Date.now() - t0 });
+  }
+}
