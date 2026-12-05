@@ -23,3 +23,7 @@ test('note parsing: first-person allergy suffix keeps only the allergen', () => 
   assert.deepEqual(items(parseNote('I have a peanut allergy').allergies), ['peanut']);
   assert.deepEqual(items(parseNote('We have a severe shellfish allergy').allergies), ['shellfish']);
 });
+
+test('note parsing: a repeated allergy verb starts a new item', () => {
+  assert.deepEqual(parseNote('Sam is allergic to eggs and is allergic to milk').allergies, [{ who: 'Sam', item: 'eggs' }, { who: 'Sam', item: 'milk' }]);
+});

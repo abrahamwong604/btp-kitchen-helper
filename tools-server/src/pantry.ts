@@ -186,7 +186,15 @@ export function parseNote(note: string): { allergies: DietEntry[]; dislikes: Die
       return;
     }
     if (a && (!d || a.index! <= d.index!)) {
-      push(allergies, splitItems(rest.slice(a.index! + a[0].length)));
+      const after = rest.slice(a.index! + a[0].length);
+      // "allergic to eggs and is allergic to milk": each allergy verb starts its own list.
+      const again = after.match(ALLERGY_VERB);
+      if (again && again.index! > 0) {
+        push(allergies, splitItems(after.slice(0, again.index!).replace(/[\s,]+(?:and|but|while|or|though)?[\s,]*$/i, '')));
+        handle(who, after.slice(again.index!));
+        return;
+      }
+      push(allergies, splitItems(after));
       return;
     }
     const suffix = rest.match(ALLERGY_SUFFIX);
