@@ -45,3 +45,12 @@ test('pantry-memory: replace with only blank allergy items keeps the saved list'
   const g = (await (await post('/pantry-memory', { action: 'get', phone })).json()) as { allergies: Array<{ item: string }> };
   assert.deepEqual(items(g.allergies), ['peanuts']);
 });
+
+test('instructions-only JSON-LD falls back to the visible ingredient list', () => {
+  const ld = JSON.stringify({ '@type': 'Recipe', name: 'Peanut Noodles', recipeInstructions: ['Toss everything.'] });
+  const html = `<html><head><script type="application/ld+json">${ld}</script></head><body><h1>Peanut Noodles</h1>
+    <h2>Ingredients</h2><ul><li>200 g noodles</li><li>3 tbsp peanut butter</li></ul><h2>Method</h2><ol><li>Toss everything.</li></ol></body></html>`;
+  const r = extractRecipe(html)!;
+  assert.equal(r.source, 'text');
+  assert.deepEqual(r.ingredients, ['200 g noodles', '3 tbsp peanut butter']);
+});

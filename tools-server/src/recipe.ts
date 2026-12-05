@@ -327,7 +327,10 @@ export function extractTextRecipe(html: string): ExtractedRecipe | null {
 }
 
 export function extractRecipe(html: string): ExtractedRecipe | null {
-  return extractJsonLdRecipe(html) ?? extractTextRecipe(html);
+  const ld = extractJsonLdRecipe(html);
+  // JSON-LD without ingredients would hide the visible list from the allergy check.
+  if (ld?.ingredients.length) return ld;
+  return extractTextRecipe(html) ?? ld;
 }
 
 // ---------- words ----------
