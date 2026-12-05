@@ -1,9 +1,78 @@
 'use client';
-import {useEffect,useRef,useState} from 'react';
-type Card={id:number;name:string;date:string;weekday:string;time:string;audience:string;price:string;register_url:string};
-type Msg={role:'user'|'assistant';content:string;cards?:Card[];quote?:string;leadSaved?:boolean};
-const intro="Hi! I'm Abraham's AI kitchen helper. Cooking right now, looking for a class, or want Abraham to cook for your group?";
-const chips=['Cook with me','Find a class','Cook for my group','Chef at my home'];
-export default function Home(){const [messages,setMessages]=useState<Msg[]>([{role:'assistant',content:intro}]);const [state,setState]=useState({});const [input,setInput]=useState('');const [loading,setLoading]=useState(false);const [smart,setSmart]=useState(false);const [speaker,setSpeaker]=useState(false);const end=useRef<HTMLDivElement>(null);useEffect(()=>{fetch('/api/health').then(r=>r.json()).then(x=>setSmart(x.smart)).catch(()=>{});},[]);useEffect(()=>end.current?.scrollIntoView({behavior:'smooth'}),[messages,loading]);
- async function send(text:string){if(!text.trim()||loading)return;const next:Msg[]=[...messages,{role:'user',content:text.trim()}];setMessages(next);setInput('');setLoading(true);try{const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:next.map(({role,content})=>({role,content})),state})});const data=await res.json();if(!res.ok)throw Error(data.error);setState(data.state);setMessages(old=>[...old,{role:'assistant',content:data.reply,cards:data.cards,quote:data.quote,leadSaved:data.leadSaved}]);if(speaker&&'speechSynthesis'in window)window.speechSynthesis.speak(new SpeechSynthesisUtterance(data.reply));}catch(e){setMessages(old=>[...old,{role:'assistant',content:e instanceof Error?e.message:'Something went wrong. Please try again.'}]);}finally{setLoading(false);}}
- return <main className="shell"><header><div className="brand">BOW TO PLATES <span> / KITCHEN HELPER</span></div><div className="header-row"><div><h1>Chat with Abraham&apos;s AI kitchen helper</h1><p>I&apos;m an AI. Our team confirms dates and private-event prices.</p></div><div className="mark" aria-hidden="true">✳</div></div></header><section className="conversation" aria-label="Conversation"><div className="day">A LITTLE HELP FROM OUR KITCHEN</div>{messages.map((m,i)=><div className={'message '+m.role} key={i}>{m.role==='assistant'&&<div className="avatar">A</div>}<div className="message-content"><div className="bubble">{m.content}</div>{i===0&&<div className="chips">{chips.map(c=><button key={c} onClick={()=>send(c)} disabled={loading}>{c} <span>↗</span></button>)}</div>}{m.cards?.map(c=><article className="class-card" key={c.id}><div className="eyebrow">UPCOMING CLASS</div><h3>{c.name}</h3><p>{c.weekday} · {new Date(c.date+'T12:00:00Z').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric',timeZone:'UTC'})}<br/>{c.time}<br/>{c.audience}</p><div className="card-bottom"><strong>{c.price}</strong><a href={c.register_url} target="_blank" rel="noopener noreferrer">Sign up ↗</a></div></article>)}{m.quote&&<div className="notice"><small>ESTIMATE, OUR TEAM CONFIRMS</small><strong>{m.quote}</strong></div>}{m.leadSaved&&<div className="notice"><small>REQUEST SAVED</small><strong>Your details are with our team.</strong></div>}</div></div>)}{loading&&<div className="message assistant"><div className="avatar">A</div><div className="bubble typing" aria-label="Assistant is typing">● ● ●</div></div>}<div ref={end}/></section><div className="composer"><form onSubmit={e=>{e.preventDefault();send(input);}}><label className="sr-only" htmlFor="message">Your message</label><input id="message" value={input} maxLength={1000} onChange={e=>setInput(e.target.value)} placeholder="Ask me anything cooking..." disabled={loading}/><button type="submit" disabled={loading||!input.trim()} aria-label="Send message">↑</button></form><div className="footer"><span>mode: {smart?'smart (AI)':'guided (no AI key)'}</span><div><button className="sound" onClick={()=>setSpeaker(!speaker)} aria-label="Toggle spoken replies">Sound {speaker?'on':'off'}</button>{process.env.NODE_ENV!=='production'&&<> · <a href="/admin">Admin</a></>}</div></div></div></main>}
+import { useEffect, useRef, useState } from 'react';
+
+type Quote = { id: string; people: number; date: string; subtotal: number; gst: number; total: number; status: string };
+type Msg = { role: 'user' | 'assistant'; content: string; meta?: string; fallback?: boolean; quote?: Quote; deposit?: { amount: number; link: string; note: string } | null; owner?: boolean };
+const STARTERS = ['My wrappers keep tearing', 'Is my dumpling cooked?', 'Quote a team of 25 on Jan 20'];
+const $ = (n: number) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const nice = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+
+export default function Page() {
+  const [msgs, setMsgs] = useState<Msg[]>([{ role: 'assistant', content: "Hi! I'm Chef on Call, Abraham's AI kitchen helper. Cooking right now, or planning a class for your team? Ask me anything." }]);
+  const [text, setText] = useState(''); const [busy, setBusy] = useState(false); const [deciding, setDeciding] = useState('');
+  const end = useRef<HTMLDivElement>(null);
+  useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [msgs, busy]);
+
+  async function send(t: string) {
+    const q = t.trim(); if (!q || busy) return;
+    const next: Msg[] = [...msgs, { role: 'user', content: q }]; setMsgs(next); setText(''); setBusy(true);
+    try {
+      const r = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: next.filter(m => !m.owner).map(({ role, content }) => ({ role, content })) }) });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || 'Request failed');
+      setMsgs(m => [...m, { role: 'assistant', content: d.reply, fallback: !!d.fallback, quote: d.quote, meta: d.fallback ? 'Scripted fallback (live model offline' + (d.error ? ': ' + d.error : '') + ')' : `Live · ${d.model}${d.tools?.length ? ' · ' + d.tools.join(', ') : ''} · ${(d.ms / 1000).toFixed(1)}s` }]);
+    } catch (e: any) {
+      setMsgs(m => [...m, { role: 'assistant', content: "Sorry, I couldn't reach the kitchen just now. Please try again.", meta: 'Error: ' + (e?.message || 'network'), fallback: true }]);
+    } finally { setBusy(false); }
+  }
+
+  async function decide(q: Quote, action: 'approve' | 'decline') {
+    setDeciding(q.id + action);
+    try {
+      const r = await fetch('/api/approve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: q.id, action, quote: q }) });
+      const d = await r.json();
+      setMsgs(m => [...m.map(x => x.quote?.id === q.id ? { ...x, quote: { ...x.quote!, status: d.quote?.status || x.quote!.status } } : x),
+        r.ok ? { role: 'assistant', content: d.toClient, deposit: d.deposit, meta: `Owner ${action}d · ${q.id}`, owner: true } : { role: 'assistant', content: d.message || 'That quote was already decided.', meta: 'Error: ' + d.error, owner: true, fallback: true }]);
+    } catch { setMsgs(m => [...m, { role: 'assistant', content: 'Could not reach the approval service. Try again.', fallback: true, owner: true }]); }
+    finally { setDeciding(''); }
+  }
+
+  return (
+    <main className="wrap">
+      <header className="top"><div className="brand">BOW TO PLATES</div><h1>Chef on Call</h1><p className="sub">Your chef, after class.</p></header>
+      <a className="phone" href="sms:+17796251378">Text this number: <b>+1 779 625 1378</b></a>
+      <section className="chat" aria-label="Chat">
+        <div className="log">
+          {msgs.map((m, i) => (
+            <div key={i} className={'row ' + m.role}>
+              <div className={'bubble' + (m.fallback ? ' warn' : '') + (m.owner ? ' ownerb' : '')}>{m.content}
+                {m.deposit && <a className="btn pay" href={m.deposit.link} target="_blank" rel="noreferrer">Open 50% deposit link (demo)</a>}
+              </div>
+              {m.meta && <div className="meta">{m.meta}</div>}
+              {m.quote && (
+                <div className="card">
+                  <div className="cardh">Owner: approve this quote? <span className={'pill ' + m.quote.status}>{m.quote.status.replaceAll('_', ' ')}</span></div>
+                  <div className="cardb">{m.quote.id} · {m.quote.people} people · {nice(m.quote.date)}<br />{$(m.quote.subtotal)} + GST = <b>{$(m.quote.total)}</b></div>
+                  {m.quote.status === 'pending_owner_approval' && <div className="btns">
+                    <button className="btn ok" disabled={!!deciding} onClick={() => decide(m.quote!, 'approve')}>{deciding === m.quote.id + 'approve' ? 'Approving…' : 'Approve'}</button>
+                    <button className="btn no" disabled={!!deciding} onClick={() => decide(m.quote!, 'decline')}>{deciding === m.quote.id + 'decline' ? 'Declining…' : 'Decline'}</button>
+                  </div>}
+                </div>)}
+            </div>))}
+          {busy && <div className="row assistant"><div className="bubble typing">Chef is typing…</div></div>}
+          <div ref={end} />
+        </div>
+        <div className="chips">{STARTERS.map(s => <button key={s} className="chip" disabled={busy} onClick={() => send(s)}>{s}</button>)}</div>
+        <form className="bar" onSubmit={e => { e.preventDefault(); send(text); }}>
+          <input value={text} onChange={e => setText(e.target.value)} placeholder="Ask the chef…" aria-label="Message" maxLength={1000} />
+          <button className="btn send" disabled={busy || !text.trim()} type="submit">Send</button>
+        </form>
+      </section>
+      <details className="more"><summary>How it works · approvals &amp; failures · how we built it</summary>
+        <p><b>How it works.</b> Text the number or type here. The agent helps you cook at home after class, finds public classes, and quotes private or team classes from the Bow to Plates rate card.</p>
+        <p><b>Approvals.</b> Every quote is held until Abraham approves it, here or by texting “YES Q-XXXXXX”. Only then does the 50% deposit step go out. Private chef, allergy and school requests go straight to Abraham.</p>
+        <p><b>Failures.</b> If a date is taken, the agent says so and offers open dates. Replies are checked for prices not on the rate card and banned wording, and rewritten if they fail. If the model is down, a clearly labelled scripted fallback answers.</p>
+        <p><b>How we built it.</b> Keiki gives it a number. The brain runs on Vercel with AI Gateway. Devin, Codex and Claude Code wrote and reviewed the code.</p>
+      </details>
+    </main>);
+}

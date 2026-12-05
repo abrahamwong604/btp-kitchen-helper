@@ -24,4 +24,15 @@ Leads are stored in `data/leads.json`, created on first save and ignored by Git.
 
 ## Vercel
 
-Import the repository into Vercel, configure `ADMIN_KEY` and any optional AI environment variables in the project settings, and deploy with the default Next.js build settings. The data directory is included in server output tracing. This demo uses in-memory rate limiting, which is per instance and resets on restart; production should use a shared rate limiter.
+Import the repository into Vercel, optionally configure `ADMIN_KEY` and AI environment variables in the project settings, and deploy with the default Next.js build settings. The data directory is included in server output tracing. This demo uses in-memory rate limiting, which is per instance and resets on restart; production should use a shared rate limiter.
+
+## How we built it
+
+- Keiki: one agent on one number, with specialist skills behind it (Keiki agent group), knowledge docs, escalations to the Handoffs queue, and the free shared iMessage line.
+- Devin: BTP tools server PR #2: classes, quote, check-reply; 27 tests.
+- Codex: this web app + review of Devin's PR.
+- Vercel: hosting.
+
+## Approvals & failure handling
+- Human approval: the agent never books, confirms or invoices. Private, team, school and chef-on-demand requests, refunds and unknown prices go to Abraham's team to approve. Quotes are "from" prices; a 50% deposit holds the date once the team confirms.
+- Failures: unknown date or class -> says so and offers a real one; broken sign-up link or a lookup it can't do -> says so, never guesses, hands off; off-topic -> one friendly line, back to cooking. Guards block venues, addresses and made-up prices.
