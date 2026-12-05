@@ -67,3 +67,12 @@ test('quantities: 1-1/2 is a mixed number, not a range', () => {
   assert.equal(scaleIngredient(ing, 2).raw, '3 cups flour');
   assert.equal(scaleIngredient(parseIngredient('2-3 cloves garlic'), 2).raw, '4-6 cloves garlic');
 });
+
+test('scaled recipes say the step amounts are still for the original servings', () => {
+  const r = buildRecipeResult(
+    { source: 'json-ld', title: 'Rice', original_servings: 2, ingredients: ['1 cup rice'], steps: ['Rinse 1 cup rice.'] },
+    { servings: 4 },
+  );
+  assert.equal(r.ingredients[0].raw, '2 cups rice');
+  assert.match(r.say, /amounts written in the steps are still for 2/);
+});

@@ -543,7 +543,7 @@ export function buildRecipeResult(
       ingredients = ingredients.map((i) => scaleIngredient(i, factor));
       scaled = true;
       servings = opts.servings;
-      notes.push(`Scaled from ${orig} to ${opts.servings} servings.`);
+      notes.push(`Scaled from ${orig} to ${opts.servings} servings; amounts written in the steps are still for ${orig}.`);
     }
   }
   const { have, missing } = opts.pantry ? comparePantry(ingredients, opts.pantry) : { have: [], missing: [] };
