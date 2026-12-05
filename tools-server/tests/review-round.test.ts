@@ -1,0 +1,20 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { applyChange, normalisePhone, parseNote } from '../src/pantry.js';
+import { buildRecipeResult, extractRecipe, itemMatches, parseIngredient, pinnedFetch, scaleIngredient } from '../src/recipe.js';
+
+const items = (l: Array<{ item: string }>) => l.map((e) => e.item);
+
+test('pinnedFetch: a 204 with content-encoding gzip resolves without a decoder error', async () => {
+  const server = createServer((_req, res) => (res.writeHead(204, { 'content-encoding': 'gzip' }), res.end()));
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+  const port = (server.address() as { port: number }).port;
+  try {
+    const res = await pinnedFetch({ address: '127.0.0.1', family: 4 })(`http://localhost:${port}/`);
+    assert.equal(res.status, 204);
+    await new Promise((r) => setTimeout(r, 50));
+  } finally {
+    server.close();
+  }
+});

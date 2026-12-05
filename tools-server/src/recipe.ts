@@ -692,7 +692,8 @@ export function pinnedFetch(pin: PinnedAddress): typeof fetch {
         const status = res.statusCode ?? 502;
         const out = new Headers();
         for (const [k, v] of Object.entries(res.headers)) if (v !== undefined) out.set(k, Array.isArray(v) ? v.join(', ') : v);
-        const enc = (res.headers['content-encoding'] ?? '').toLowerCase().trim();
+        const bodyless = [204, 205, 304].includes(status) || status < 200 || status > 599;
+        const enc = bodyless ? '' : (res.headers['content-encoding'] ?? '').toLowerCase().trim();
         const decoder =
           enc === 'gzip' || enc === 'x-gzip' ? zlib.createGunzip() : enc === 'deflate' ? zlib.createInflate() : enc === 'br' ? zlib.createBrotliDecompress() : null;
         if (decoder) out.delete('content-encoding');
@@ -701,7 +702,7 @@ export function pinnedFetch(pin: PinnedAddress): typeof fetch {
           res.on('error', (e) => decoder.destroy(e));
           decoder.on('close', () => res.destroy());
         }
-        if ([204, 205, 304].includes(status) || status < 200 || status > 599) {
+        if (bodyless) {
           res.resume();
           return resolve(new Response(null, { status: status < 200 || status > 599 ? 502 : status, headers: out }));
         }
