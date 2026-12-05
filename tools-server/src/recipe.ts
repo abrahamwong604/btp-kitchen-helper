@@ -116,13 +116,21 @@ export function parseIngredient(line: string): Ingredient {
       }
     }
   }
+  if (out.unit && WEIGHT_UNIT.test(out.unit)) rest = rest.replace(CONTAINER, '');
   out.name = ingredientName(rest) || raw;
   return out;
 }
 
+const WEIGHT_UNIT = /^(?:g|grams?|kg|kilograms?|oz|ounces?|lbs?|pounds?|ml|millilit(?:er|re)s?|l|lit(?:er|re)s?)$/i;
+/** "90g pack prosciutto" is prosciutto. */
+const CONTAINER = /^\s*(?:packs?|packets?|balls?|tins?|cans?|jars?|bunch(?:es)?|bags?|boxes|box|tubs?|cartons?|bottles?|blocks?)\s+(?:of\s+)?/i;
+/** The name ends at the first of these: "olive oil plus extra for the dish", "passata or tomato sauce". */
+const NAME_END = /\s+plus\s|\s+or\s|\s+\(|,|\s+for\s+the\s/i;
+
 function ingredientName(rest: string): string {
-  const s = rest
-    .replace(/\([^)]*\)/g, ' ')
+  const t = rest.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+  const end = t.search(NAME_END);
+  const s = (end > 0 ? t.slice(0, end) : t)
     .replace(/^\s*of\s+/i, '')
     .split(/,|;|\s+-\s+/)[0]
     .replace(/\s+(?:to taste|as needed|for serving|for garnish)\b.*$/i, '')
@@ -487,7 +495,7 @@ export function findConflicts(ingredients: Ingredient[], record: Pick<PantryReco
       for (const ing of ingredients) {
         if (n >= MAX_CONFLICTS_PER_ITEM) break;
         if (itemMatches(e.item, ing.raw)) {
-          out.push({ ingredient: ing.name, because: e.item, kind, ...(e.who ? { who: e.who } : {}) });
+          out.push({ ingredient: itemMatches(e.item, ing.name) ? ing.name : ing.raw, because: e.item, kind, ...(e.who ? { who: e.who } : {}) });
           n++;
         }
       }
