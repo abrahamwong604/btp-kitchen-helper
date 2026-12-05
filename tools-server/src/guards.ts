@@ -29,7 +29,7 @@ const WORD_PATTERNS: Array<[RegExp, string]> = [
   [/\b(?:gst|tax(?:es)?)\s+(?:is\s+|are\s+)?included\b|\binclud(?:es|ing)\s+(?:the\s+)?(?:gst|tax(?:es)?)\b/i, 'GST included'],
   [/\bhealth(?:y|ier|iest)\b/i, 'health claim'],
   [/\bgluten[\s-]*free\b/i, 'health claim'],
-  [/\b(?:allergy|allergen)[\s-]*(?:safe|free|friendly)\b|\bsafe\s+(?:for|with)\s+(?:[\w'-]+\s+){0,4}?(?:allerg\w*|celiacs?|coeliacs?|intoleran\w*)\b/i, 'health claim'],
+  [/(?<!\b(?:not|never|cannot|whether|n't)\b[\w'\s]{0,30})(?:\b(?:allergy|allergen)[\s-]*(?:safe|free|friendly)\b|\bsafe\s+(?:for|with)\s+(?:[\w'-]+\s+){0,4}?(?:allerg\w*|celiacs?|coeliacs?|intoleran\w*)\b)/i, 'health claim'],
   [/\b(?:nut|peanut|dairy)[\s-]*free\b/i, 'health claim'],
   [/\bvegan[\s-]*safe\b/i, 'health claim'],
   [/\bcures?\b/i, 'health claim'],
