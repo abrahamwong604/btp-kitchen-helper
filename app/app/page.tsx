@@ -10,8 +10,13 @@ const nice = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US
 export default function Page() {
   const [msgs, setMsgs] = useState<Msg[]>([{ role: 'assistant', content: "Hi! I'm Chef on Call, Abraham's AI kitchen helper. Not sure what to cook tonight? Tell me what's in your fridge, how many are eating and how long you have, and I'll suggest dinners, then cook along with you step by step. Or ask me anything about classes." }]);
   const [text, setText] = useState(''); const [busy, setBusy] = useState(false); const [deciding, setDeciding] = useState('');
-  const end = useRef<HTMLDivElement>(null);
-  useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [msgs, busy]);
+  const end = useRef<HTMLDivElement>(null); const last = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // Typing or a user message: show the bottom. A new chef reply: scroll to its top so the whole answer reads from the start.
+    const lm = msgs.at(-1);
+    if (!busy && lm?.role === 'assistant' && msgs.length > 1) last.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    else end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [msgs, busy]);
 
   async function send(t: string) {
     const q = t.trim(); if (!q || busy) return;
@@ -44,11 +49,12 @@ export default function Page() {
       <section className="chat" aria-label="Chat">
         <div className="log">
           {msgs.map((m, i) => (
-            <div key={i} className={'row ' + m.role}>
-              <div className={'bubble' + (m.fallback ? ' warn' : '') + (m.owner ? ' ownerb' : '')}>{m.content}
+            <div key={i} ref={i === msgs.length - 1 ? last : undefined} className={'row ' + m.role}>
+              <div className={'bubble' + (m.fallback ? ' warn' : '') + (m.owner ? ' ownerb' : '')}>{m.role === 'assistant' ? <Rich text={m.content} /> : m.content}
                 {m.deposit && <a className="btn pay" href={m.deposit.link} target="_blank" rel="noreferrer">Open 50% deposit link (demo)</a>}
               </div>
               {m.meta && <div className="meta">{m.meta}</div>}
+              {m.role === 'assistant' && i === msgs.length - 1 && !busy && i > 0 && <div className="quick">{quickFor(m.content).map(q => <button key={q} className="qr" onClick={() => send(q)}>{q}</button>)}</div>}
               {m.quote && (
                 <div className="card">
                   <div className="cardh">Owner: approve this quote? <span className={'pill ' + m.quote.status}>{m.quote.status.replaceAll('_', ' ')}</span></div>
@@ -75,4 +81,26 @@ export default function Page() {
         <p><b>How we built it.</b> Keiki gives it a number. The brain runs on Vercel with AI Gateway. Devin, Codex and Claude Code wrote and reviewed the code.</p>
       </details>
     </main>);
+}
+
+// Chef replies: put "1) 2) 3)" ideas and "- " list items on their own lines, with a clear number.
+function Rich({ text }: { text: string }) {
+  const lines = text.replace(/\s+(?=[1-9][).]\s)/g, '\n').replace(/\n{3,}/g, '\n\n').split('\n');
+  return <>{lines.map((l, i) => {
+    const n = l.match(/^\s*([1-9])[).]\s+(.*)$/);
+    if (n) return <div key={i} className="idea"><span className="num">{n[1]}</span><span>{n[2]}</span></div>;
+    const d = l.match(/^\s*[-•]\s+(.*)$/);
+    if (d) return <div key={i} className="li">{d[1]}</div>;
+    return l.trim() ? <p key={i} className="ln">{l}</p> : <div key={i} className="gap" />;
+  })}</>;
+}
+
+// Quick replies under the newest chef reply: pick an idea, step through a cook-along, or get the list.
+function quickFor(t: string): string[] {
+  const out: string[] = [];
+  if (/(^|\s)[1-3][).]\s/.test(t) && /pick|which/i.test(t)) out.push('1', '2', '3');
+  if (/say .?next|ready\?|step \d/i.test(t)) out.push('Next');
+  if (/step [2-9]/i.test(t)) out.push('Back');
+  if (!/fresh:|pantry:/i.test(t)) out.push('Shopping list');
+  return out;
 }
