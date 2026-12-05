@@ -85,6 +85,7 @@ test('/recipe-from-url: JSON-LD recipe with rescale, pantry and saved allergies'
     { ingredient: 'sliced almonds', because: 'nuts', kind: 'allergy', who: 'Sam' },
     { ingredient: 'honey', because: 'honey', kind: 'dislike' },
   ]);
+  assert.equal(r.conflicts_checked, true);
   assert.ok(r.say.length <= 320);
   assert.match(r.say, /Honey Almond Granola/);
   assert.match(r.say, /Heads up/);
@@ -214,5 +215,22 @@ test('/pantry-memory and /recipe-from-url: store down', async () => {
   const r = (await (await post('/recipe-from-url', { url: 'https://example.com/granola', phone: PHONE })).json()) as Json;
   assert.equal(r.ok, true);
   assert.deepEqual(r.conflicts, []);
+  assert.equal(r.conflicts_checked, false);
   assert.match(r.say, /couldn't check saved allergies/);
+});
+
+test('/recipe-from-url: a phone that was sent but is unusable is never skipped silently', async () => {
+  const pantry = new MemoryPantryStore();
+  await pantry.set(phoneKey(DIGITS), { allergies: [{ who: 'Sam', item: 'nuts' }], dislikes: [] });
+  const { post } = app({ pantry, pages: { 'https://example.com/granola': htmlRes(RECIPE_HTML) } });
+  for (const phone of ['invalid', '555-01', '', 6045550123]) {
+    const res = await post('/recipe-from-url', { url: 'https://example.com/granola', phone });
+    assert.equal(res.status, 200);
+    const r = (await res.json()) as Json;
+    assert.deepEqual([r.ok, r.conflicts_checked, r.conflicts], [true, false, []], String(phone));
+    assert.match(r.say, /I couldn't check saved allergies because that phone number/);
+  }
+  const none = (await (await post('/recipe-from-url', { url: 'https://example.com/granola' })).json()) as Json;
+  assert.equal(none.conflicts_checked, false);
+  assert.doesNotMatch(none.say, /couldn't check/);
 });

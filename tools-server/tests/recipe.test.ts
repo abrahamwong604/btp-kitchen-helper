@@ -291,3 +291,12 @@ test('review fixes: decimals in plain lines, soybeans, different foods, warnings
   );
   assert.match(long.say, /Heads up: walnuts \(Sam: nuts allergy\)/);
 });
+
+test('conflicts are capped per saved item, so every allergy gets reported', () => {
+  const ingredients = Array.from({ length: 60 }, (_, i) => parseIngredient(`1 cup milk and peanuts ${i}`));
+  const conflicts = findConflicts(ingredients, { allergies: [{ item: 'milk' }, { item: 'peanut' }], dislikes: [{ item: 'peanuts' }] });
+  assert.deepEqual(
+    ['milk', 'peanut', 'peanuts'].map((b) => conflicts.filter((c) => c.because === b).length),
+    [5, 5, 5],
+  );
+});
