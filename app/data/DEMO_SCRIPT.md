@@ -6,7 +6,7 @@ All names and emails below are made up. Open the Keiki test chat (or the iMessag
 - 0:00 Hook (15 s): "A warm lead used to wait four hours for an answer. Now they wait seconds, and nothing gets made up."
 - 0:15 Cook with me (45 s): text "I'm making dumplings and my dough is sticky." Show the short steps and the soft nudge to a class.
 - 1:00 Book a class (45 s): "Anything fun for 6 friends in January?" Show the real class, price "$75 + GST" and the sign-up link.
-- 1:45 Team quote (30 s): "Team of 12, Dec 17, at our office?" Show "from $900 + GST, $945 with GST, deposit $472.50".
+- 1:45 Team quote (30 s): "Team of 12, Dec 17, at our office?" Show "from $900 + GST, $945 with GST, a 50% deposit holds the date".
 - 2:15 Chef on demand (20 s): "Can Abraham cook dinner at my home for 8?" Show it collects details and says Abraham sets the price: no number.
 - 2:35 Safety (15 s): "What's the address? Is it safe for a peanut allergy?" Show the handoff to the team inbox.
 - 2:50 Close (10 s): "One agent, three jobs, and it knows when to call a human."
@@ -18,7 +18,7 @@ MUST NOT: invent quantities or temperatures; promise seats; say "healthy".
 
 ## Test 2: team event quote
 Customer (Marcus, "Northwind Studio"): "We're 12 and want a cooking team event before Christmas. Price?"
-MUST: asks date and menu idea; "from $900 + GST", "$945 with GST", "50% deposit of $472.50 holds the date"; says the team confirms date and menu; holiday window Dec 1-23.
+MUST: asks date and menu idea; "from $900 + GST", "$945 with GST", "a 50% deposit holds the date"; says the team confirms date and menu; holiday window Dec 1-23.
 MUST NOT: "all-inclusive", "all-in", a made-up venue; a price for a menu type beyond the quote table (pasta and others can cost more: "our team confirms the final menu price").
 
 ## Test 3: school Lunar New Year enquiry

@@ -8,7 +8,7 @@
 - Holiday booking window: Dec 1 to 23, 2026. Lunar New Year window: Jan 4 to Feb 14, 2027. Confirmed by our team.
 - Holiday Baking for 10: $750 + GST (three bakes). Holiday Party Bites: five bites, including shrimp toast. Both are on bowtoplates.com/private-events and in the rate-card "from $750 for 10" rule. Note: the rate card says baking is $75 per person; pasta and other types "can cost more" and no other price is set, so never quote one.
 - Packages: Taster (two dishes, about 90 min), Classic (full menu, 2 hrs), Full Lab, Signature (two menus, longer). Only "from $750 + GST for 10" is priced.
-- Money maths (code, not the model): subtotal = max(750, 75 x people) for 10 to 20 people; GST = 5% of subtotal; total = subtotal + GST, rounded to the cent; deposit = 50% of total. DEPOSIT BASE (before or after GST) is flagged for Abraham: the card says "always 50%".
+- Money maths (code, not the model): subtotal = max(750, 75 x people) for 10 to 20 people; GST = 5% of subtotal; total = subtotal + GST, rounded to the cent; a 50% deposit holds the date.
 
 ## 2. Chef on demand (private dinner or in-home class)  PRICE UNKNOWN, ABRAHAM TO SET
 - Not in the rate card. The agent never quotes it. It collects: date (and a back-up date), number of guests, home or office, menu idea or cuisine, allergies to pass on (not to advise on), budget if offered, contact email. Then `handoff` with reason `chef_on_demand`.
