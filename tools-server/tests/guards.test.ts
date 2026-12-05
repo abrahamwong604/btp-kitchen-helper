@@ -97,6 +97,7 @@ test('word guard', () => {
     'Classes in blocked-city too.', 'This one is nut-free.', 'The siu mai is safe for a peanut allergy.',
     'It is safe with your son\'s nut allergy.', "It's $945 all in.", 'From $75 + GST, all in.',
     'It\'s not spicy and is safe for peanut allergies.',
+    'It\'s $75 all in for the class.',
   ]) assert.ok(rules(t).includes('word'), t);
   for (const t of [
     'Put it all in the bowl and mix.', 'Lap cheong is a cured sausage.', 'Ingredients are included.',
