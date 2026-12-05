@@ -33,3 +33,7 @@ Import the repository into Vercel, optionally configure `ADMIN_KEY` and AI envir
 - Claude Code: connected to the Keiki and Devin MCP servers (BTP org) to drive agent changes from the terminal.
 - Codex: this web app made deploy-ready.
 - Vercel: hosting.
+
+## Approvals & failure handling
+- Human approval: the agent never books, confirms or invoices. Private, team, school and chef-on-demand requests, refunds and unknown prices go to Abraham's team to approve. Quotes are "from" prices; a 50% deposit holds the date once the team confirms.
+- Failures: unknown date or class -> says so and offers a real one; broken sign-up link or a lookup it can't do -> says so, never guesses, hands off; off-topic -> one friendly line, back to cooking. Guards block venues, addresses and made-up prices.
