@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { runBrain } from '../../../lib/brain';
+import { fallback } from '../../../lib/fallback';
+import { today } from '../../../lib/data';
 import { decide, getQuote, isNo, isYes, saveQuote } from '../../../lib/approvals';
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -13,5 +15,6 @@ export async function POST(req: Request) {
   if (m && (isYes(text) || isNo(text))) { const q = getQuote(m[1].toUpperCase()); if (!q) return NextResponse.json({ reply: `I can't find quote ${m[1]}. It may have expired; ask for a new quote.` }); return NextResponse.json({ reply: decide(q, isYes(text) ? 'approve' : 'decline').toClient }); }
   try { const r = await runBrain([...(Array.isArray(b.history) ? b.history : []), { role: 'user', content: text }]); if (r.quote) saveQuote(r.quote);
     return NextResponse.json({ reply: r.reply + (r.quote ? ` (Quote ${r.quote.id} sent to Abraham. Owner: reply YES ${r.quote.id} to approve.)` : ''), quote: r.quote, live: true }); }
-  catch { return NextResponse.json({ reply: "Sorry, I'm having trouble right now. Abraham will reply to you personally.", live: false, handoff: true }); }
+  catch { const fb = fallback([...(Array.isArray(b.history) ? b.history : []), { role: 'user', content: text }], today()); if (fb.quote) saveQuote(fb.quote);
+    return NextResponse.json({ reply: fb.reply + (fb.quote ? ` (Quote ${fb.quote.id} sent to Abraham. Owner: reply YES ${fb.quote.id} to approve.)` : ''), quote: fb.quote, live: false, fallback: true }); }
 }

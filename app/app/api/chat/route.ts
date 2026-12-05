@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { runBrain } from '../../../lib/brain';
 import { saveQuote } from '../../../lib/approvals';
-import { route } from '../../../lib/engine';
+import { fallback } from '../../../lib/fallback';
+import { today } from '../../../lib/data';
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 export async function POST(req: Request) {
@@ -15,7 +16,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ ...r, ms: Date.now() - t0 });
   } catch (e: any) {
     console.error('brain_error', e?.message);
-    const plan = route(messages.at(-1)!.content, {});
-    return NextResponse.json({ reply: plan.reply, live: false, fallback: true, error: String(e?.message || e).slice(0, 200), model: 'scripted-fallback', tools: [], ms: Date.now() - t0 });
+    const fb = fallback(messages, today());
+    if (fb.quote) saveQuote(fb.quote);
+    return NextResponse.json({ reply: fb.reply, quote: fb.quote, live: false, fallback: true, error: /credit card|insufficient|quota|budget/i.test(String(e?.message)) ? 'AI Gateway credit not enabled' : String(e?.message || e).slice(0, 120), model: 'scripted-fallback', tools: [], ms: Date.now() - t0 });
   }
 }

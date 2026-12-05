@@ -20,7 +20,7 @@ export default function Page() {
       const r = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: next.filter(m => !m.owner).map(({ role, content }) => ({ role, content })) }) });
       const d = await r.json();
       if (!r.ok) throw new Error(d.error || 'Request failed');
-      setMsgs(m => [...m, { role: 'assistant', content: d.reply, fallback: !!d.fallback, quote: d.quote, meta: d.fallback ? 'Scripted fallback: the live model did not answer' : `Live · ${d.model}${d.tools?.length ? ' · ' + d.tools.join(', ') : ''} · ${(d.ms / 1000).toFixed(1)}s` }]);
+      setMsgs(m => [...m, { role: 'assistant', content: d.reply, fallback: !!d.fallback, quote: d.quote, meta: d.fallback ? 'Scripted fallback (live model offline' + (d.error ? ': ' + d.error : '') + ')' : `Live · ${d.model}${d.tools?.length ? ' · ' + d.tools.join(', ') : ''} · ${(d.ms / 1000).toFixed(1)}s` }]);
     } catch (e: any) {
       setMsgs(m => [...m, { role: 'assistant', content: "Sorry, I couldn't reach the kitchen just now. Please try again.", meta: 'Error: ' + (e?.message || 'network'), fallback: true }]);
     } finally { setBusy(false); }
@@ -46,7 +46,7 @@ export default function Page() {
           {msgs.map((m, i) => (
             <div key={i} className={'row ' + m.role}>
               <div className={'bubble' + (m.fallback ? ' warn' : '') + (m.owner ? ' ownerb' : '')}>{m.content}
-                {m.deposit && <a className="btn pay" href={m.deposit.link} target="_blank" rel="noreferrer">Pay 50% deposit · {$(m.deposit.amount)} (demo)</a>}
+                {m.deposit && <a className="btn pay" href={m.deposit.link} target="_blank" rel="noreferrer">Open 50% deposit link (demo)</a>}
               </div>
               {m.meta && <div className="meta">{m.meta}</div>}
               {m.quote && (

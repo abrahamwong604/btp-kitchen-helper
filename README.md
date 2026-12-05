@@ -1,3 +1,51 @@
+# Chef on Call by Bow to Plates
+
+**Your chef, after class.** Bow to Plates is a real cooking-class business in Metro Vancouver, run by chef Abraham Wong. Chef on Call keeps the class going at home over text, and the same number handles the business side: it finds classes, quotes team events from the real rate card, and holds every quote until the owner approves it.
+
+> Build it with eve on Vercel, Devin writes the code, Keiki gives it a number.
+
+- Text the agent: **+1 779 625 1378** (Keiki shared line)
+- Live web chat: https://btp-chef-on-call.vercel.app
+
+## Architecture
+```
+Phone (iMessage/SMS) --> Keiki agent (one number) --+
+Web chat (Next.js on Vercel) -----------------------+--> Brain: eve app (eve/) / AI SDK route (app/lib/brain.ts)
+                                                     |       model via Vercel AI Gateway (OIDC, no key in code)
+                                                     |       tools: find_classes, quote_private_class, send_deposit_link (approval: always)
+                                                     +--> Devin tools server (tools-server/, branch devin/*): classes, quote, check-reply
+Owner (Abraham) <-- approve card on the web, or text "YES Q-XXXXXX" --> /api/approve, /api/sms
+```
+
+| Path | What |
+|---|---|
+| `eve/` | The eve application: `agent/instructions.md`, `agent/tools/*` (quote with taken-date failure, deposit link gated by `approval: always()`), `agent/channels/eve.ts` |
+| `app/` | Next.js app on Vercel: one-screen chat, owner Approve/Decline card, `/api/chat`, `/api/approve`, `/api/sms` (text path for Keiki), `/deposit/[id]` demo page |
+| `app/data/` | Public class list, rate card, cooking tips, demo private-class calendar |
+
+## Approvals (human in the loop)
+- Every private or team quote is created with status `pending_owner_approval`. Nothing is sent to the client until Abraham approves.
+- Approve on the web card, or by text: `YES Q-ABC123` / `NO Q-ABC123` to `/api/sms`. In eve, `send_deposit_link` uses `approval: always()`, so the run pauses durably until he answers.
+- Private chef, allergies, schools and groups over 40 always go to Abraham.
+
+## Failure handling
+- **Date taken**: the quote tool returns `date_taken` with three nearby open dates. The agent says so and offers them.
+- **Guardrails**: every reply is checked for prices that are not on the rate card, the word "Cantonese", venue or address names and health claims. A failing draft is rewritten once, then refused.
+- **Model down / no credit**: the chat falls back to a deterministic engine (same quote and approval code) and the UI labels it "Scripted fallback".
+- **Unknown quote id or double approval**: `/api/approve` returns 404 or 409 with a plain message.
+
+## Run it
+```
+cd app && npm install && npm run build && npm start      # web + API, needs AI Gateway (OIDC on Vercel, or AI_GATEWAY_API_KEY locally)
+cd eve && npm install && npm run dev                     # eve agent: POST /eve/v1/session
+```
+Deploy: see `DEPLOY_VERCEL.md` in the project notes (Vercel `create_deployment`, project `btp-chef-on-call`).
+
+## Built with
+Keiki (number, agent, handoffs), eve + Vercel AI Gateway (brain, approvals), Devin (tools server), Codex and Claude Code (web app and reviews).
+
+---
+
 # btp-kitchen-helper
 
 Customer-facing agent for Bow to Plates (BTP), a Vancouver cooking-class business run by chef Abraham Wong. One agent, three jobs: AI chef (cook with me), class concierge (real classes, prices from the rate card, sign-up links), and chef on demand / private events (quote for 10-20 people; private chef price is set by Abraham).
