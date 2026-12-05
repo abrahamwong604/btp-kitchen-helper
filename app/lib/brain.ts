@@ -2,6 +2,7 @@ import { generateText, tool, stepCountIs, type ModelMessage } from 'ai';
 import { z } from 'zod';
 import { classes, readData, today } from './data';
 import cal from '../data/private_calendar.json';
+import { hasVenue } from './blocked';
 
 export type Quote = { id: string; people: number; date: string; subtotal: number; gst: number; total: number; status: 'pending_owner_approval' | 'approved' | 'declined'; contact?: string };
 export const PER_PERSON = 75; // rate_card.md: private/team class "from $75 + GST per person", minimum 10
@@ -25,10 +26,10 @@ export function makeQuote(people: number, date: string, contact?: string) {
   return { ok: true as const, quote: q, say: `For ${people} people on ${weekday(date)} it's from ${money(subtotal)} + GST (${money(total)} with GST). A 50% deposit holds the date. Abraham approves every quote before the deposit link goes out.` };
 }
 
-const forbidden = /\b(?:cantonese|coquitlam|square|healthy|gluten[- ]free|allergy[- ]safe|safe for allergies|weight loss|cure|mount pleasant|kensington|hastings|burnaby|renfrew|kerrisdale|killarney|roundhouse|sinclair|confederation|community cent(?:re|er)|rec cent(?:re|er))\b|all[- ]inclusive|GST included/i;
+const forbidden = /\b(?:cantonese|square|healthy|gluten[- ]free|allergy[- ]safe|safe for allergies|weight loss|cure)\b|all[- ]inclusive|GST included/i;
 export function checkReply(text: string, allowed: Set<number>) {
   const errs: string[] = [];
-  if (forbidden.test(text)) errs.push('forbidden word or venue');
+  if (forbidden.test(text)) errs.push('forbidden word'); if (hasVenue(text)) errs.push('venue or address');
   for (const m of text.matchAll(/\$\s*([\d,]+(?:\.\d+)?)/g)) if (!allowed.has(Number(m[1].replaceAll(',', '')))) errs.push('price not from rate card: $' + m[1]);
   return errs;
 }

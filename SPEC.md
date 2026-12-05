@@ -51,7 +51,7 @@ One agent, one thread. Router = the first intent in the message (cook, class, gr
 - Demo data uses made-up names only (see DEMO_SCRIPT.md). No real student or client names or emails anywhere.
 
 ## 5. Guardrails (apply to every mode)
-Never "Cantonese" (Hong Kong dishes OK); never a venue, centre or address; prices only from the rate card; school and PAC prices never stated in chat; private schools and PACs only; no health claims; no card details in chat; nothing sent, posted or paid by the agent without a person's approval; AI disclosed in the first message; no Square, no Coquitlam.
+Never "Cantonese" (Hong Kong dishes OK); never a venue, centre or address; prices only from the rate card; school and PAC prices never stated in chat; private schools and PACs only; no health claims; no card details in chat; nothing sent, posted or paid by the agent without a person's approval; AI disclosed in the first message; no Square, no out-of-area city names.
 
 ## 6. Build order (about 8 hours, Plan A)
 | Hours | Do | Done when |
