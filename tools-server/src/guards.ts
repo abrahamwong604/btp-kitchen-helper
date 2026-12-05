@@ -25,10 +25,11 @@ const WORD_PATTERNS: Array<[RegExp, string]> = [
   [/\ball[\s-]*inclusive\b/i, 'all-inclusive'],
   [/\ball[-\u2010-\u2014]in\b/i, 'all-in'],
   [/\ball\s+in\s+(?:price|cost|rate|total)\b/i, 'all-in'],
+  [/\$\s*\d[\d,.]*(?:\s*\+\s*GST)?(?:\s+(?:total|per\s+person|a\s+person|each))?\s*,?\s+all\s+in\b/i, 'all-in'],
   [/\b(?:gst|tax(?:es)?)\s+(?:is\s+|are\s+)?included\b|\binclud(?:es|ing)\s+(?:the\s+)?(?:gst|tax(?:es)?)\b/i, 'GST included'],
   [/\bhealth(?:y|ier|iest)\b/i, 'health claim'],
   [/\bgluten[\s-]*free\b/i, 'health claim'],
-  [/\b(?:allergy|allergen)[\s-]*(?:safe|free|friendly)\b|\bsafe\s+for\s+(?:people\s+with\s+)?(?:allerg\w*|celiacs?|coeliacs?)\b/i, 'health claim'],
+  [/\b(?:allergy|allergen)[\s-]*(?:safe|free|friendly)\b|\bsafe\s+(?:for|with)\s+(?:[\w'-]+\s+){0,4}?(?:allerg\w*|celiacs?|coeliacs?|intoleran\w*)\b/i, 'health claim'],
   [/\b(?:nut|peanut|dairy)[\s-]*free\b/i, 'health claim'],
   [/\bvegan[\s-]*safe\b/i, 'health claim'],
   [/\bcures?\b/i, 'health claim'],
@@ -38,7 +39,8 @@ const WORD_PATTERNS: Array<[RegExp, string]> = [
 
 const SEAT_COUNT = /\b\d+\s+(?:more\s+)?(?:spots?|seats?|openings?|places?|spaces?)\s+(?:left|remaining|open|available)\b|\bonly\s+\d+\s+(?:spots?|seats?|openings?|places?|spaces?)\b/i;
 
-const SENTENCE_SPLIT = /(?<=[.!?])\s+|\n+/;
+// A dollar amount tied to the word "deposit": "deposit of $472.50", "deposit is just $750", "$472.50 deposit", "$750 for the deposit".
+const DEPOSIT_AMOUNT = /\bdeposits?\b(?:\W+\w+){0,5}?\W+\$\s*\d|\$\s*\d[\d,.]*\s+(?:\w+\s+){0,2}?deposits?\b/i;
 
 const cents = (n: number) => Math.round(n * 100);
 
@@ -76,11 +78,8 @@ export function checkReply(
     }
   }
 
-  for (const sentence of text.split(SENTENCE_SPLIT)) {
-    if (/deposit/i.test(sentence) && parseDollarAmounts(sentence).length) {
-      violations.push({ rule: 'deposit_amount', detail: 'Do not state a deposit dollar amount; say "a 50% deposit holds the date".' });
-      break;
-    }
+  if (DEPOSIT_AMOUNT.test(text)) {
+    violations.push({ rule: 'deposit_amount', detail: 'Do not state a deposit dollar amount; say "a 50% deposit holds the date".' });
   }
 
   if (VENUE_PATTERNS.some((re) => re.test(plain)) || opts.venues?.matches(plain)) {

@@ -60,7 +60,11 @@ test('base allowlist matches the rate card', () => {
 test('no deposit dollar amount, even an allowed one', () => {
   assert.ok(rules('The deposit is $472.50.').includes('deposit_amount'));
   assert.ok(rules('For 20 people a 50% deposit of $750 holds the date.').includes('deposit_amount'));
+  assert.ok(rules('A 50% deposit of just $472.50 holds it.').includes('deposit_amount'));
+  assert.ok(rules('That is $750 for the deposit.').includes('deposit_amount'));
   assert.deepEqual(rules('A 50% deposit holds the date.'), []);
+  assert.deepEqual(rules('For 12 it is from $900 + GST, and a 50% deposit holds the date.'), []);
+  assert.deepEqual(rules('A 50% deposit holds the date, and for 12 it is from $900 + GST.'), []);
 });
 
 test('venue guard patterns', () => {
@@ -90,7 +94,8 @@ test('word guard', () => {
   for (const t of [
     'This is canton-style food.', 'all in price', 'It is all-in.', 'GST included.', 'Price including GST.',
     'A healthy dish.', 'It is gluten-free.', 'It is safe for allergies.', 'This will cure colds.', 'Great for weight loss.',
-    'Classes in blocked-city too.', 'This one is nut-free.',
+    'Classes in blocked-city too.', 'This one is nut-free.', 'The siu mai is safe for a peanut allergy.',
+    'It is safe with your son\'s nut allergy.', "It's $945 all in.", 'From $75 + GST, all in.',
   ]) assert.ok(rules(t).includes('word'), t);
   for (const t of ['Put it all in the bowl and mix.', 'Lap cheong is a cured sausage.', 'Ingredients are included.']) {
     assert.deepEqual(rules(t), [], t);
