@@ -53,17 +53,17 @@ const UNICODE_FRACTIONS: Record<string, number> = {
   '⅙': 1 / 6, '⅚': 5 / 6, '⅛': 1 / 8, '⅜': 3 / 8, '⅝': 5 / 8, '⅞': 7 / 8,
 };
 const UF = Object.keys(UNICODE_FRACTIONS).join('');
-const NUM = `(?:\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+\\s*[${UF}]|[${UF}]|\\d+(?:\\.\\d+)?|\\.\\d+)`;
+const NUM = `(?:\\d+(?:\\s+|-)\\d+\\/\\d+|\\d+\\/\\d+|\\d+\\s*[${UF}]|[${UF}]|\\d+(?:\\.\\d+)?|\\.\\d+)`;
 const MIXED_UNICODE = new RegExp(`^(\\d+)\\s*([${UF}])$`);
 const LEADING_QTY = new RegExp(`^(${NUM})(?:\\s*(?:-|–|to)\\s*(${NUM}))?(?![\\d/])\\s*`);
 
-/** Parses "1 1/2", "1/2", "½", "1½", "1.5" into a number. */
+/** Parses "1 1/2", "1-1/2", "1/2", "½", "1½", "1.5" into a number. */
 export function parseNumber(s: string): number | undefined {
   const t = s.replace(/\u2044/g, '/').trim();
   let m = t.match(MIXED_UNICODE);
   if (m) return Number(m[1]) + UNICODE_FRACTIONS[m[2]];
   if (UNICODE_FRACTIONS[t] !== undefined) return UNICODE_FRACTIONS[t];
-  m = t.match(/^(\d+)\s+(\d+)\/(\d+)$/);
+  m = t.match(/^(\d+)(?:\s+|-)(\d+)\/(\d+)$/);
   if (m) return Number(m[3]) ? Number(m[1]) + Number(m[2]) / Number(m[3]) : undefined;
   m = t.match(/^(\d+)\/(\d+)$/);
   if (m) return Number(m[2]) ? Number(m[1]) / Number(m[2]) : undefined;

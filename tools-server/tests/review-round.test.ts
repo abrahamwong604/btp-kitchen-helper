@@ -60,3 +60,10 @@ test('allergen families: sesame seeds and soybeans', () => {
   assert.ok(itemMatches('soybeans', '1 block firm tofu'));
   assert.ok(itemMatches('soy beans', '1 tbsp miso'));
 });
+
+test('quantities: 1-1/2 is a mixed number, not a range', () => {
+  const ing = parseIngredient('1-1/2 cups flour');
+  assert.equal(ing.quantity, 1.5);
+  assert.equal(scaleIngredient(ing, 2).raw, '3 cups flour');
+  assert.equal(scaleIngredient(parseIngredient('2-3 cloves garlic'), 2).raw, '4-6 cloves garlic');
+});
