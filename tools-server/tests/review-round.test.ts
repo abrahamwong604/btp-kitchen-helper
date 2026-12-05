@@ -18,3 +18,8 @@ test('pinnedFetch: a 204 with content-encoding gzip resolves without a decoder e
     server.close();
   }
 });
+
+test('note parsing: first-person allergy suffix keeps only the allergen', () => {
+  assert.deepEqual(items(parseNote('I have a peanut allergy').allergies), ['peanut']);
+  assert.deepEqual(items(parseNote('We have a severe shellfish allergy').allergies), ['shellfish']);
+});

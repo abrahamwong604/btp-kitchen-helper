@@ -191,7 +191,7 @@ export function parseNote(note: string): { allergies: DietEntry[]; dislikes: Die
     }
     const suffix = rest.match(ALLERGY_SUFFIX);
     if (suffix) {
-      push(allergies, splitItems(suffix[1].replace(/^(?:is|has|have|a|an)\s+/i, '')));
+      push(allergies, splitItems(suffix[1].replace(/^(?:(?:i|we|you|he|she|they|is|am|are|has|have|had|got|a|an|severe|bad)\s+)+/i, '')));
       return;
     }
     if (CELIAC.test(rest)) {
