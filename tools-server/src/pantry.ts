@@ -12,11 +12,12 @@ export interface PantryStore {
   set(phoneKey: string, record: PantryRecord): Promise<PantryRecord>;
 }
 
-/** Digits only (strips +, spaces, dashes, dots, parentheses); 10 to 15 digits, else null. */
+/** Digits only (strips +, spaces, dashes, dots, parentheses); 10 to 15 digits, else null. 10 digits get the North American 1 prefix. */
 export function normalisePhone(raw: unknown): string | null {
   if (typeof raw !== 'string' || raw.length > 40) return null;
   const s = raw.replace(/[+\s().-]/g, '');
-  return /^\d{10,15}$/.test(s) ? s : null;
+  if (!/^\d{10,15}$/.test(s)) return null;
+  return s.length === 10 ? '1' + s : s;
 }
 
 export const phoneKey = (digits: string) => createHash('sha256').update(digits).digest('hex');

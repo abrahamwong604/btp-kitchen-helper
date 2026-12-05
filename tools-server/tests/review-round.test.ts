@@ -27,3 +27,7 @@ test('note parsing: first-person allergy suffix keeps only the allergen', () => 
 test('note parsing: a repeated allergy verb starts a new item', () => {
   assert.deepEqual(parseNote('Sam is allergic to eggs and is allergic to milk').allergies, [{ who: 'Sam', item: 'eggs' }, { who: 'Sam', item: 'milk' }]);
 });
+
+test('phone: 10-digit and +1 forms give the same key', () => {
+  assert.equal(normalisePhone('6045550123'), normalisePhone('+1 604 555 0123'));
+});

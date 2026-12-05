@@ -14,8 +14,8 @@ import {
 
 test('phone normalisation: digits only, 10 to 15 digits', () => {
   assert.equal(normalisePhone('+1 (604) 555-0123'), '16045550123');
-  assert.equal(normalisePhone('604-555-0199'), '6045550199');
-  assert.equal(normalisePhone('604.555.0142'), '6045550142');
+  assert.equal(normalisePhone('604-555-0199'), '16045550199');
+  assert.equal(normalisePhone('604.555.0142'), '16045550142');
   for (const bad of ['555-0123', '+1 604 555 0123 4567 89', 'call me', '604-555-01ab', '', undefined, 6045550123]) {
     assert.equal(normalisePhone(bad), null, String(bad));
   }
