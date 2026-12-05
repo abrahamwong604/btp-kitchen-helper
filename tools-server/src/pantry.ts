@@ -169,8 +169,7 @@ export function parseNote(note: string): { allergies: DietEntry[]; dislikes: Die
     .replace(/[’`]/g, "'")
     .split(/[.;!?\n]+|,\s*(?=[A-Z][\p{L}'-]+\s)|\s+(?:and|but|while)\s+(?=[A-Z][\p{L}'-]+(?:'s)?\s)/u)
     .filter((c) => c.trim());
-  for (const clause of clauses) {
-    const { who, rest } = leadingName(clause);
+  const handle = (who: string | undefined, rest: string): void => {
     const push = (list: DietEntry[], items: string[]) => {
       for (const i of items) {
         const e = makeEntry(i, who);
@@ -179,18 +178,25 @@ export function parseNote(note: string): { allergies: DietEntry[]; dislikes: Die
     };
     const a = rest.match(ALLERGY_VERB);
     const d = rest.match(DISLIKE_VERB);
+    // "avoids dairy and is allergic to peanuts": handle each verb's part on its own.
+    const later = a && d ? Math.max(a.index!, d.index!) : 0;
+    if (later > 0) {
+      handle(who, rest.slice(0, later).replace(/[\s,]+(?:and|but|while|or|though)?[\s,]*$/i, ''));
+      handle(who, rest.slice(later));
+      return;
+    }
     if (a && (!d || a.index! <= d.index!)) {
       push(allergies, splitItems(rest.slice(a.index! + a[0].length)));
-      continue;
+      return;
     }
     const suffix = rest.match(ALLERGY_SUFFIX);
     if (suffix) {
       push(allergies, splitItems(suffix[1].replace(/^(?:is|has|have|a|an)\s+/i, '')));
-      continue;
+      return;
     }
     if (CELIAC.test(rest)) {
       push(allergies, ['gluten']);
-      continue;
+      return;
     }
     if (d) {
       const items = splitItems(rest.slice(d.index! + d[0].length));
@@ -199,6 +205,10 @@ export function parseNote(note: string): { allergies: DietEntry[]; dislikes: Die
       push(allergies, items.filter((i) => isNo && TOP_ALLERGENS.has(i)));
       push(dislikes, items.filter((i) => !(isNo && TOP_ALLERGENS.has(i))));
     }
+  };
+  for (const clause of clauses) {
+    const { who, rest } = leadingName(clause);
+    handle(who, rest);
   }
   return { allergies: dedupe(allergies), dislikes: dedupe(dislikes) };
 }

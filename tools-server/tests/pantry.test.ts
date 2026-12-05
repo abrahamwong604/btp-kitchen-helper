@@ -92,3 +92,14 @@ test('pantryStoreFromEnv falls back to memory without SUPABASE_URL and SUPABASE_
   assert.ok(pantryStoreFromEnv({ SUPABASE_URL: 'https://db.example.com' }) instanceof MemoryPantryStore);
   assert.ok(pantryStoreFromEnv({ SUPABASE_URL: 'https://db.example.com', SUPABASE_KEY: 'k' }) instanceof SupabasePantryStore);
 });
+
+test('note parsing: a dislike and an allergy in one clause are both kept', () => {
+  assert.deepEqual(parseNote('Sam avoids dairy and is allergic to peanuts'), {
+    allergies: [{ who: 'Sam', item: 'peanuts' }],
+    dislikes: [{ who: 'Sam', item: 'dairy' }],
+  });
+  assert.deepEqual(parseNote('Priya is allergic to sesame but hates olives'), {
+    allergies: [{ who: 'Priya', item: 'sesame' }],
+    dislikes: [{ who: 'Priya', item: 'olives' }],
+  });
+});
