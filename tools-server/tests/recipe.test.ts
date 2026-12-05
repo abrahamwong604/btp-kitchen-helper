@@ -275,6 +275,10 @@ test('review fixes: decimals in plain lines, soybeans, different foods, warnings
     missing: ['coconut milk', 'chicken broth', 'sweet potatoes'],
   });
   assert.deepEqual(comparePantry([parseIngredient('1 cup milk')], ['coconut milk']).missing, ['milk']);
+  assert.deepEqual(comparePantry(['2 garlic cloves', '3 celery stalks', '1 tsp ground cloves'].map(parseIngredient), ['garlic', 'celery']), {
+    have: ['garlic cloves', 'celery stalks'],
+    missing: ['ground cloves'],
+  });
   const long = buildRecipeResult(
     {
       source: 'json-ld',

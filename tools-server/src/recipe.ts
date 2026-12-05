@@ -370,7 +370,17 @@ const OTHER_FOOD = new Set(
     'bone mushroom tomato apple lemon lime orange garlic onion cider wine balsamic corn potato sugar maple vanilla cocoa chocolate').split(' ').map(singular),
 );
 
-function sameFood(a: string[], b: string[]): boolean {
+// Trailing count words: "garlic cloves" is garlic, "celery stalks" is celery.
+const PIECE = new Set('clove sprig stalk head bunch slice wedge strip stick knob sheet'.split(' ').map(singular));
+const dropPieces = (t: string[]) => {
+  let n = t.length;
+  while (n > 1 && PIECE.has(t[n - 1])) n--;
+  return t.slice(0, n);
+};
+
+function sameFood(x: string[], y: string[]): boolean {
+  const a = dropPieces(x);
+  const b = dropPieces(y);
   const [short, long] = a.length <= b.length ? [a, b] : [b, a];
   if (!short.length || !containsSeq(long.slice(long.length - short.length), short)) return false;
   return !long.slice(0, long.length - short.length).some((w) => OTHER_FOOD.has(w));
