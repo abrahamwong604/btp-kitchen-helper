@@ -48,16 +48,16 @@ test('price guard uses tool results as data', () => {
 });
 
 test('school and PAC prices are not on the allowlist', () => {
-  for (const p of ['$50 + GST per family', '$35 + GST per kid', '$28 + GST per student', '$15 + GST per kid', '$30 + GST']) {
+  for (const p of ['$41 + GST per family', '$37 + GST per kid', '$23 + GST per student', '$19 + GST per kid', '$31 + GST']) {
     assert.deepEqual(rules(p), ['price'], p);
   }
 });
 
 test('no deposit dollar amount, even an allowed one', () => {
-  assert.ok(rules('The deposit is $472.50.').includes('deposit_amount'));
-  assert.ok(rules('For 20 people a 50% deposit of $750 holds the date.').includes('deposit_amount'));
+  assert.ok(rules('The deposit is $262.50.').includes('deposit_amount'));
+  assert.ok(rules('For 20 people a 50% deposit of $1,000 holds the date.').includes('deposit_amount'));
   assert.ok(rules('A 50% deposit of just $472.50 holds it.').includes('deposit_amount'));
-  assert.ok(rules('That is $750 for the deposit.').includes('deposit_amount'));
+  assert.ok(rules('That is $1,000 for the deposit.').includes('deposit_amount'));
   assert.deepEqual(rules('A 50% deposit holds the date.'), []);
   assert.deepEqual(rules('Our team confirms the price and a 50% deposit holds the date.'), []);
   assert.deepEqual(rules('A 50% deposit holds the date, and our team confirms the price.'), []);
@@ -91,7 +91,7 @@ test('word guard', () => {
     'This is canton-style food.', 'all in price', 'It is all-in.', 'GST included.', 'Price including GST.',
     'A healthy dish.', 'It is gluten-free.', 'It is safe for allergies.', 'This will cure colds.', 'Great for weight loss.',
     'Classes in Blockedtown too.', 'This one is nut-free.', 'The siu mai is safe for a peanut allergy.',
-    'It is safe with your son\'s nut allergy.', "It's $945 all in.", 'From $75 + GST, all in.',
+    'It is safe with your son\'s nut allergy.', "It's $1,234 all in.", 'From $75 + GST, all in.',
     'It\'s not spicy and is safe for peanut allergies.',
     'It\'s $75 all in for the class.',
     'Meet us at The Hall (West Wing).',
