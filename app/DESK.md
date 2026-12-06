@@ -13,3 +13,7 @@ Synthetic example only:
 ```
 
 A permitted discount requires a trade and is clamped to the offer's start price before GST. The actual percentage is recalculated after clamping. Open questions, a missing start price, and requests beyond the automatic limit require Abraham's review.
+
+## Whole flow
+
+Chef on Call gathers the enquiry, consults live class listings or private runtime rates, and prepares a quote and lead handoff for Maya. Allergy notes go to pantry memory and the handoff. Discounts require a commitment and respect the start-price floor; exceptions go to Abraham. Test mode is the default: every customer-facing response is a draft, with no messages sent or payments taken. Abraham approves bookings and payments before any live action.

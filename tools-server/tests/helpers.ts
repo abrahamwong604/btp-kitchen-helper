@@ -1,3 +1,4 @@
+process.env.BTP_RATES_JSON = JSON.stringify({ version: 'synthetic', gst_rate: 0.05, deposit_pct: 50, max_auto_discount_pct: 10, offers: { team: { label: 'Team', unit: 'person', unit_plural: 'people', price: 100, min_units: 10, max_units: 40, start_price: 1000 } } });
 import { createApp } from '../src/app.js';
 import type { ExtraRouteDeps } from '../src/extra-routes.js';
 import { MemoryPantryStore } from '../src/pantry.js';

@@ -27,21 +27,7 @@ export function loadClasses(): ClassRecord[] {
   }));
 }
 
-/** Dollar amounts that may appear in a reply without a tool result. School and PAC prices are deliberately absent. */
-export const BASE_PRICE_ALLOWLIST = [750, 75, 73, 78, 68, 125, 45];
-
 export function parseDollarAmounts(text: string): number[] {
   return [...text.matchAll(/\$\s*(\d[\d,]*(?:\.\d+)?)/g)].map((m) => Number(m[1].replaceAll(',', '')));
 }
-
-export function quoteTableAmounts(): number[] {
-  const out: number[] = [];
-  for (const line of readKnowledge('quote_table.md').split('\n')) {
-    if (/^\|\s*\d+\s*\|/.test(line)) out.push(...parseDollarAmounts(line));
-  }
-  return out;
-}
-
-export function buildPriceAllowlist(): Set<number> {
-  return new Set([...BASE_PRICE_ALLOWLIST, ...quoteTableAmounts()].map((n) => Math.round(n * 100)));
-}
+export function buildPriceAllowlist(): Set<number> { return new Set(loadClasses().flatMap(c => parseDollarAmounts(c.price)).map(n => Math.round(n * 100))); }

@@ -77,10 +77,8 @@ export function buildOpenApi(serverUrl: string) {
       '/quote': {
         post: {
           operationId: 'quotePrivate',
-          summary: 'Quote a private or team class for 10 to 20 people',
-          description:
-            'Pure price maths: from $750 + GST for 10, then $75 + GST per person, GST 5%. Say "from $X + GST". ' +
-            'Outside 10 to 20 people returns needs_human (price unknown): hand off. Never state a deposit amount; say "a 50% deposit holds the date".',
+          summary: 'Prepare a private class quote draft',
+          description: 'Uses runtime rates and hands off when rates are unavailable. Discounts require a trade and owner review above the automatic limit.',
           requestBody: {
             required: true,
             content: {
@@ -112,8 +110,8 @@ export function buildOpenApi(serverUrl: string) {
                           subtotal: { type: 'number' },
                           gst: { type: 'number' },
                           total: { type: 'number' },
-                          from_text: { type: 'string', example: 'from $900 + GST' },
-                          total_text: { type: 'string', example: '$945 with GST' },
+                          from_text: { type: 'string' },
+                          total_text: { type: 'string' },
                           deposit_text: { type: 'string', example: 'A 50% deposit holds the date.' },
                           notes: { type: 'array', items: { type: 'string' } },
                         },

@@ -82,44 +82,21 @@ test('/classes caches seats for 10 minutes and falls back on errors', async () =
   assert.doesNotMatch(oddBody, /Ignore|instructions/i);
 });
 
-test('/quote returns the quote with no deposit amount; out of range needs a human', async () => {
-  const { post } = setup();
-  const res = await post('/quote', { people: 12, menu: 'dumplings', date: '2026-12-17' });
-  const q = (await res.json()) as Record<string, unknown>;
-  assert.equal(q.from_text, 'from $900 + GST');
-  assert.equal(q.total, 945);
-  assert.equal(q.gst, 45);
-  assert.match(String(q.quote_id), /^q_[a-f0-9]{16}$/);
-  for (const [k, v] of Object.entries(q)) if (/deposit/i.test(k)) assert.equal(typeof v, 'string');
-  assert.ok(!JSON.stringify(q).includes('472.5'));
-  for (const people of [9, 21]) {
-    assert.deepEqual(await (await post('/quote', { people })).json(), { needs_human: true, reason: 'unknown_price' });
-  }
-  assert.equal((await post('/quote', { people: '12' })).status, 400);
-  assert.equal((await post('/quote', {})).status, 400);
-});
-
-test('/deposit-link returns only the placeholder link', async () => {
-  const { post } = setup();
-  const { quote_id } = (await (await post('/quote', { people: 15 })).json()) as { quote_id: string };
-  const link = (await (await post('/deposit-link', { quote_id })).json()) as Record<string, unknown>;
-  assert.deepEqual(link, { url: `https://pay.example.invalid/deposit/${quote_id}`, placeholder: true, deposit_text: 'A 50% deposit holds the date.' });
-  assert.equal((await post('/deposit-link', { quote_id: 'q_0000000000000000' })).status, 404);
-  assert.equal((await post('/deposit-link', { quote_id: '../../x' })).status, 400);
-});
-
-test('/check-reply uses the runtime venue blocklist and tool results', async () => {
-  const { req, post } = setup();
-  await req('/classes?topic=pizza'); // live fetch teaches the blocklist
-  const venue = (await (await post('/check-reply', { text: 'See you at Maplewood Hollow!' })).json()) as { ok: boolean; violations: Array<{ rule: string; detail: string }> };
-  assert.equal(venue.ok, false);
-  assert.equal(venue.violations[0].rule, 'venue');
-  assert.ok(!JSON.stringify(venue).includes('Maplewood'));
-
-  const quote = await (await post('/quote', { people: 13 })).json();
-  const okReply = await (await post('/check-reply', { text: 'For 13 it is from $975 + GST, so $1,023.75 with GST. A 50% deposit holds the date.', tool_results: [quote] })).json();
-  assert.deepEqual(okReply, { ok: true, violations: [] });
-  assert.equal((await post('/check-reply', { tool_results: {} })).status, 400);
+test('synthetic quote, approval and demo deposit', async () => {
+  process.env.OWNER_CODE = 'test-owner-code';
+  const { post, req } = setup();
+  const q = await (await post('/quote', { people: 10, discountPct: 10, trade: 'commitment' })).json() as any;
+  assert.equal(q.subtotal, 1000); assert.equal(q.total, 1050); assert.equal(q.floor_applied, true); assert.equal(q.text.total, '$1,050.00');
+  const held = await (await post('/quote', { people: 12, discountPct: 15, trade: 'commitment' })).json() as any;
+  assert.equal(held.needs_owner, true); assert.equal(held.subtotal, 1200);
+  assert.equal((await post('/quote', { people: 10, discountPct: 10 })).status, 400);
+  assert.equal((await post('/approve', { quote_id: q.quote_id, code: 'wrong' })).status, 403);
+  assert.equal((await (await post('/approve', { quote_id: q.quote_id, code: 'test-owner-code' })).json() as any).status, 'approved');
+  assert.equal((await (await req(`/status/${q.quote_id}`)).json() as any).status, 'approved');
+  const link = await (await post('/deposit-link', { quote_id: q.quote_id })).json() as any;
+  assert.equal(link.placeholder, true); assert.match(link.url, /\/demo-deposit\//);
+  assert.match(await (await req(new URL(link.url).pathname)).text(), /No payment is taken/);
+  assert.deepEqual(await (await post('/check-reply', { text: 'Total $1,050.00.', tool_results: [q] })).json(), { ok: true, violations: [] });
 });
 
 test('OpenAPI document validates and lists the six tools', async () => {

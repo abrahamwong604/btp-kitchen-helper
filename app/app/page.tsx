@@ -5,7 +5,8 @@ import RemixChips from './components/RemixChips';
 import StepTimer, { stepMinutes } from './components/StepTimer';
 
 type Quote = { id: string; people: number; date: string; subtotal: number; gst: number; total: number; status: string };
-type Msg = { role: 'user' | 'assistant'; content: string; image?: string; meta?: string; fallback?: boolean; quote?: Quote; deposit?: { amount: number; link: string; note: string } | null; owner?: boolean };
+type Listing = {name:string; start:string; price:number|null; currency:string|null; url:string|null};
+type Msg = { listings?: Listing[]; role: 'user' | 'assistant'; content: string; image?: string; meta?: string; fallback?: boolean; quote?: Quote; deposit?: { amount: number; link: string; note: string } | null; owner?: boolean };
 const STARTERS = ["What's for dinner tonight?", 'Cook with me', 'Plan 3 dinners, one shop', 'My wrappers keep tearing', 'Is my dumpling cooked?', 'Quote a team of 25 on Jan 20'];
 const $ = (n: number) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const nice = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
@@ -43,7 +44,7 @@ export default function Page() {
       const r = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: next.filter(m => !m.owner).map(({ role, content }) => ({ role, content })), image, prefs: p2 }) });
       const d = await r.json();
       if (!r.ok) throw new Error(d.error || 'Request failed');
-      setMsgs(m => [...m, { role: 'assistant', content: d.reply, fallback: !!d.fallback, quote: d.quote, meta: d.fallback ? 'Scripted fallback (live model offline' + (d.error ? ': ' + d.error : '') + ')' : `Live · ${d.model}${d.tools?.length ? ' · ' + d.tools.join(', ') : ''} · ${(d.ms / 1000).toFixed(1)}s` }]);
+      setMsgs(m => [...m, { role: 'assistant', content: d.reply, fallback: !!d.fallback, listings: d.listings, meta: 'Draft for Maya' }]);
     } catch (e: any) {
       setMsgs(m => [...m, { role: 'assistant', content: "Sorry, I couldn't reach the kitchen just now. Please try again.", meta: 'Error: ' + (e?.message || 'network'), fallback: true }]);
     } finally { setBusy(false); }
@@ -63,7 +64,7 @@ export default function Page() {
   return (
     <main className="wrap">
       <header className="top"><div className="foodart" aria-hidden="true"><span>🥟</span><span>🌮</span><span>🍝</span><span>🍛</span><span>🥘</span><span>🍜</span></div><div className="brand">BOW TO PLATES</div><h1>Chef on Call</h1><p className="sub">Bold weeknight dinners from any cuisine. Your chef, after class.</p></header>
-      <a className="phone" href="sms:+17796251378">Text this number: <b>+1 779 625 1378</b></a>
+
       <section className="chat" aria-label="Chat">
         <div className="log">
           {msgs.map((m, i) => (
@@ -76,15 +77,7 @@ export default function Page() {
               {m.role === 'assistant' && i === msgs.length - 1 && !busy && /(?:^|\n)\s*[123]\)\s/m.test(m.content) && <RemixChips onSend={send} />}
               {m.meta && <div className="meta">{m.meta}</div>}
               {m.role === 'assistant' && i === msgs.length - 1 && !busy && i > 0 && <div className="quick">{quickFor(m.content).map(q => <button key={q} className="qr" onClick={() => send(q)}>{q}</button>)}</div>}
-              {m.quote && (
-                <div className="card">
-                  <div className="cardh">Owner: approve this quote? <span className={'pill ' + m.quote.status}>{m.quote.status.replaceAll('_', ' ')}</span></div>
-                  <div className="cardb">{m.quote.id} · {m.quote.people} people · {nice(m.quote.date)}<br />{$(m.quote.subtotal)} + GST = <b>{$(m.quote.total)}</b></div>
-                  {m.quote.status === 'pending_owner_approval' && <div className="btns">
-                    <button className="btn ok" disabled={!!deciding} onClick={() => decide(m.quote!, 'approve')}>{deciding === m.quote.id + 'approve' ? 'Approving…' : 'Approve'}</button>
-                    <button className="btn no" disabled={!!deciding} onClick={() => decide(m.quote!, 'decline')}>{deciding === m.quote.id + 'decline' ? 'Declining…' : 'Decline'}</button>
-                  </div>}
-                </div>)}
+              {m.listings?.map((listing, index) => <div className="card" key={index}><div className="cardh">{listing.name}</div><div className="cardb">{new Date(listing.start).toLocaleDateString('en-CA', {timeZone:'UTC'})}{listing.price !== null && <> · {$(listing.price)} {listing.currency}</>}</div></div>)}
             </div>))}
           {busy && <div className="row assistant"><div className="bubble typing">Chef is typing…</div></div>}
           <div ref={end} />

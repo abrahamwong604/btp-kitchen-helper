@@ -1,0 +1,10 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {parseListings,getListings} from '../lib/listings';
+import {buildHandoff,saveHandoff,listHandoffs} from '../lib/handoff';
+test('inline listings omit location',()=>{const html=`<script type="application/ld+json">${JSON.stringify({'@type':'Course',name:'Cooking',description:'A location',hasCourseInstance:{startDate:'2030-01-01',location:{name:'A place',address:'private'},offers:{price:100,priceCurrency:'CAD'}}})}</script>`; const result=parseListings(html); assert.equal(result.length,1); assert.doesNotMatch(JSON.stringify(result),/location|private|A place/i);});
+test('fetch failure uses snapshot',async()=>{const original=globalThis.fetch; globalThis.fetch=async()=>{throw new Error('offline')}; try {assert.ok((await getListings()).length);} finally {globalThis.fetch=original;}});
+test('handoff file roundtrip',async()=>{const dir=await mkdtemp(join(tmpdir(),'handoff-')); const old=process.env.BTP_HANDOFF_FILE; const url=process.env.SUPABASE_URL; delete process.env.SUPABASE_URL; process.env.BTP_HANDOFF_FILE=join(dir,'handoffs.json'); try {const item=buildHandoff({source:'web',enquiry:'Test'}); await saveHandoff(item); assert.deepEqual(await listHandoffs(),[item]);} finally {if(old===undefined) delete process.env.BTP_HANDOFF_FILE; else process.env.BTP_HANDOFF_FILE=old; if(url!==undefined) process.env.SUPABASE_URL=url; await rm(dir,{recursive:true,force:true});}});

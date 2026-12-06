@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { checkReply } from '../src/guards.js';
-import { BASE_PRICE_ALLOWLIST, buildPriceAllowlist, loadClasses, parseDollarAmounts, readKnowledge } from '../src/knowledge.js';
+import { buildPriceAllowlist, loadClasses } from '../src/knowledge.js';
 import { VenueBlocklist } from '../src/venues.js';
 import { FAKE_ADDRESS, FAKE_CENTRE, FAKE_FACILITY, FAKE_ZIP, fakeDetail } from './helpers.js';
 
@@ -21,7 +21,7 @@ const BAD: Array<[string, string]> = [
 const CLEAN = [
   "I'm Abraham's AI kitchen helper. Sticky dough is normal at first. Dust your hands, not the dough, and rest it ten minutes. What does it feel like now?",
   'The Holiday Baking Lab on Sun Dec 20, 10 AM to 12 PM is $75 + GST, and there is plenty of room. Here is the sign-up link: https://anc.ca.apm.activecommunities.com/vancouver/activity/search/detail/643561',
-  'For 12 people it is from $900 + GST, so $945 with GST. A 50% deposit holds the date, and our team confirms the amount, date and final menu.',
+  'Abraham will confirm the price and final menu.',
   'The sign-up link shows the location details, and our team can answer anything else.',
   'We cook Hong Kong-style dishes like siu mai and pineapple buns. Want me to find a class for 8 people at your place? Abraham will confirm the price.',
 ];
@@ -39,7 +39,7 @@ test('passes the 5 clean strings', () => {
 });
 
 test('price guard uses tool results as data', () => {
-  assert.deepEqual(rules('From $1,050 + GST, so $1,102.50 with GST.'), []); // quote table row (14)
+  assert.deepEqual(rules('From $1,050.00 + GST.', { subtotal: 1050 }), []);
   assert.deepEqual(rules('That is $123.45.'), ['price']);
   assert.deepEqual(rules('That is $123.45.', { from_text: 'from $123.45 + GST' }), []);
   assert.deepEqual(rules('That is $640.', { quote: { subtotal: 640 } }), []);
@@ -53,19 +53,14 @@ test('school and PAC prices are not on the allowlist', () => {
   }
 });
 
-test('base allowlist matches the rate card', () => {
-  const card = new Set(parseDollarAmounts(readKnowledge('rate_card.md')));
-  for (const n of BASE_PRICE_ALLOWLIST) assert.ok(card.has(n), `$${n} missing from rate_card.md`);
-});
-
 test('no deposit dollar amount, even an allowed one', () => {
   assert.ok(rules('The deposit is $472.50.').includes('deposit_amount'));
   assert.ok(rules('For 20 people a 50% deposit of $750 holds the date.').includes('deposit_amount'));
   assert.ok(rules('A 50% deposit of just $472.50 holds it.').includes('deposit_amount'));
   assert.ok(rules('That is $750 for the deposit.').includes('deposit_amount'));
   assert.deepEqual(rules('A 50% deposit holds the date.'), []);
-  assert.deepEqual(rules('For 12 it is from $900 + GST, and a 50% deposit holds the date.'), []);
-  assert.deepEqual(rules('A 50% deposit holds the date, and for 12 it is from $900 + GST.'), []);
+  assert.deepEqual(rules('Our team confirms the price and a 50% deposit holds the date.'), []);
+  assert.deepEqual(rules('A 50% deposit holds the date, and our team confirms the price.'), []);
 });
 
 test('venue guard patterns', () => {

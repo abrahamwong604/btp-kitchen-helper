@@ -39,7 +39,7 @@ const WORD_PATTERNS: Array<[RegExp, string]> = [
 
 const SEAT_COUNT = /\b\d+\s+(?:more\s+)?(?:spots?|seats?|openings?|places?|spaces?)\s+(?:left|remaining|open|available)\b|\bonly\s+\d+\s+(?:spots?|seats?|openings?|places?|spaces?)\b/i;
 
-// A dollar amount tied to the word "deposit": "deposit of $472.50", "deposit is just $750", "$472.50 deposit", "$750 for the deposit".
+// Detect dollar amounts tied to deposits.
 const DEPOSIT_AMOUNT = /\bdeposits?\b(?:\W+\w+){0,5}?\W+\$\s*\d|\$\s*\d[\d,.]*\s+(?:\w+\s+){0,2}?deposits?\b/i;
 
 const cents = (n: number) => Math.round(n * 100);
