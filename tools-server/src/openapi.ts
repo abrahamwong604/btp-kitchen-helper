@@ -53,7 +53,7 @@ export function buildOpenApi(serverUrl: string) {
                             weekday: { type: 'string' },
                             time: { type: 'string' },
                             audience: { type: 'string' },
-                            price_text: { type: 'string', example: '$75 + GST per person' },
+                            price_text: { type: 'string', example: '$X + GST per person' },
                             price_note: { type: 'string', description: 'Caveat about the price; hand off if the customer asks about it.' },
                             register_url: { type: 'string', format: 'uri' },
                             seats_word: seatsWord,

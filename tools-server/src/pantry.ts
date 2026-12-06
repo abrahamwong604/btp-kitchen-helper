@@ -131,7 +131,7 @@ export const TOP_ALLERGENS = new Set([
 const NOT_NAMES = new Set(
   ('i we you they he she it my our your their no not none nobody everyone everybody all also and but or so the a an please kids kid family ' +
     'allergic allergy allergies hate hates dislike dislikes avoid celiac coeliac lactose intolerant cannot can\'t can dont don\'t doesnt doesn\'t ' +
-    'nut nuts peanut peanuts dairy milk egg eggs soy wheat gluten sesame fish shellfish').split(' '),
+    'nut nuts peanut peanuts dairy milk egg eggs soy wheat gluten sesame fish shellfish one another someone person').split(' '),
 );
 
 const ALLERGY_VERB =
@@ -200,7 +200,7 @@ export function parseNote(note: string): { allergies: DietEntry[]; dislikes: Die
     }
     const suffix = rest.match(ALLERGY_SUFFIX);
     if (suffix) {
-      push(allergies, splitItems(suffix[1].replace(/^(?:(?:i|we|you|he|she|they|is|am|are|has|have|had|got|a|an|severe|bad)\s+)+/i, '')));
+      push(allergies, splitItems(suffix[1].replace(/^(?:(?:i|we|you|he|she|they|one|another|someone|person|is|am|are|has|have|had|got|a|an|severe|bad)\s+)+/i, '')));
       return;
     }
     if (CELIAC.test(rest)) {

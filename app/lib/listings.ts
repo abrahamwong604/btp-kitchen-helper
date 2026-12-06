@@ -22,11 +22,13 @@ export function parseListings(html:string):Listing[] {
   for (const match of html.matchAll(/<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script\s*>/gi)) { try { walk(JSON.parse(match[1])); } catch { /* skip malformed blocks */ } }
   return result;
 }
-let cache:{until:number; value:Listing[]}|undefined;
-export async function getListings():Promise<Listing[]> {
-  if (cache && cache.until > Date.now()) return cache.value;
-  let value:Listing[];
+let cache:{until:number; value:Listing[]; fallback:boolean}|undefined;
+export async function getListingsWithSource():Promise<{listings:Listing[]; fallback:boolean}> {
+  if (cache && cache.until > Date.now()) return {listings:cache.value, fallback:cache.fallback};
+  let value:Listing[]; let fallback = false;
   try { const response = await fetch('https://bowtoplates.com/classes', {signal:AbortSignal.timeout(8000)}); if (!response.ok) throw new Error('fetch failed'); value = parseListings(await response.text()); if (!value.length) throw new Error('empty'); }
-  catch { value = snapshot.classes.map(c => ({name:c.name, description:'', start:new Date(c.date+'T12:00:00Z').toISOString(), end:null, price:Number(c.price.match(/\$([\d,.]+)/)?.[1].replaceAll(',','')) || null, currency:'CAD', url:c.register_url})); }
-  cache={until:Date.now()+15*60_000,value}; return value;
+  catch { fallback = true; value = snapshot.classes.map(c => ({name:safeName(c.name), description:'', start:new Date(c.date+'T12:00:00Z').toISOString(), end:null, price:null, currency:'CAD', url:c.register_url})); }
+  cache={until:Date.now()+15*60_000,value,fallback}; return {listings:value, fallback};
 }
+
+export async function getListings():Promise<Listing[]> { return (await getListingsWithSource()).listings; }

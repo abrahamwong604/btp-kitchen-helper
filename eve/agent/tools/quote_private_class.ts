@@ -1,21 +1,20 @@
 import { defineTool } from "eve/tools";
 import { z } from "zod";
 import { alternatives, isTaken, today } from "../lib/shared";
+import { loadRates } from "../lib/rates";
+import { applyDiscountWithFloor } from "../lib/floor";
 export default defineTool({
-  description: "Check a date and quote a private/team cooking class from the rate card. Returns date_taken with alternatives when the date is booked.",
+  description: "Prepare a private class quote for owner review using runtime rates.",
   inputSchema: z.object({ people: z.number().int(), date: z.string().describe("YYYY-MM-DD") }),
   async execute({ people, date }) {
     if (date <= today()) return { ok: false, error: "date_in_past" };
-    if (people < 10) return { ok: false, error: "below_minimum", note: "Private classes start at 10 people, from $750 + GST." };
-    if (people > 40) return { ok: false, error: "too_large", note: "Hand off to Abraham." };
+    if (people < 10) return { ok: false, error: "below_minimum", note: "Private and team classes start at 10 people." };
     if (isTaken(date)) return { ok: false, error: "date_taken", alternatives: alternatives(date) };
-    // Price comes from Devin's tools server (btp-devin-tools on Vercel), the single source for rate-card math.
-    const base = process.env.DEVIN_TOOLS_URL || "https://btp-devin-tools-btp-d97a.vercel.app";
-    try {
-      const r = await fetch(base + "/quote", { method: "POST", headers: { "content-type": "application/json", "x-api-key": process.env.DEVIN_TOOLS_KEY ?? "" }, body: JSON.stringify({ people }), signal: AbortSignal.timeout(8000) });
-      if (!r.ok) return { ok: false, error: "tools_down", status: r.status };
-      const q = (await r.json()) as Record<string, unknown>;
-      return { ok: true, people, date, devin_quote: q, status: "pending_owner_approval", say: `${q.from_text ?? ""}${q.total_text ? ", so " + q.total_text : ""}. A 50% deposit holds the date once Abraham approves.` };
-    } catch { return { ok: false, error: "tools_down" }; }
+    const rates = await loadRates(), offer = rates?.offers.team;
+    if (!rates || !offer || offer.start_price === null || offer.open_question || (offer.min_units !== null && people < offer.min_units) || (offer.max_units !== undefined && people > offer.max_units)) return {ok:false, error:"needs_human", note:"Abraham's team will send the quote."};
+    const list = offer.flat_price !== undefined ? offer.flat_price + (offer.extra_person_price ?? 0) * Math.max(0, people - (offer.covers_units ?? 0)) : offer.price! * people;
+    const subtotal = applyDiscountWithFloor(list, 0, 0).subtotal;
+    const gst = Math.round(subtotal * rates.gst_rate * 100) / 100;
+    return {ok:true, people, date, subtotal, gst, total:subtotal + gst, status:"pending_owner_approval"};
   },
 });
