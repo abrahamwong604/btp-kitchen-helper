@@ -1,0 +1,28 @@
+{
+  "name": "btp-tools-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "BTP tools server for the Keiki agent (Plan A): live class seats, private quote, deposit link placeholder, reply checker.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "tsx src/index.ts",
+    "dev": "tsx watch src/index.ts",
+    "test": "tsx --test tests/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.11",
+    "better-sqlite3": "^12.11.1",
+    "hono": "^4.13.23",
+    "tsx": "^4.23.15"
+  },
+  "devDependencies": {
+    "@apidevtools/swagger-parser": "^13.1.0",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^22.20.7",
+    "typescript": "^5.9.3"
+  }
+}

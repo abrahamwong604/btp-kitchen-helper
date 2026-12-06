@@ -1,15 +1,20 @@
 import { defineTool } from "eve/tools";
 import { z } from "zod";
-import { PER_PERSON, alternatives, isTaken, today } from "../lib/shared";
+import { alternatives, isTaken, today } from "../lib/shared";
+import { loadRates } from "../lib/rates";
+import { applyDiscountWithFloor } from "../lib/floor";
 export default defineTool({
-  description: "Check a date and quote a private/team cooking class from the rate card. Returns date_taken with alternatives when the date is booked.",
+  description: "Prepare a private class quote for owner review using runtime rates.",
   inputSchema: z.object({ people: z.number().int(), date: z.string().describe("YYYY-MM-DD") }),
   async execute({ people, date }) {
     if (date <= today()) return { ok: false, error: "date_in_past" };
-    if (people < 10) return { ok: false, error: "below_minimum", note: "Private classes start at 10 people, from $750 + GST." };
-    if (people > 40) return { ok: false, error: "too_large", note: "Hand off to Abraham." };
+    if (people < 10) return { ok: false, error: "below_minimum", note: "Private and team classes start at 10 people." };
     if (isTaken(date)) return { ok: false, error: "date_taken", alternatives: alternatives(date) };
-    const subtotal = people * PER_PERSON; const total = Math.round(subtotal * 105) / 100;
-    return { ok: true, id: "Q-" + Math.random().toString(36).slice(2, 8).toUpperCase(), people, date, subtotal, total, status: "pending_owner_approval", say: `from $${subtotal.toLocaleString("en-US")} + GST ($${total.toLocaleString("en-US", { minimumFractionDigits: 2 })} with GST). A 50% deposit holds the date.` };
+    const rates = await loadRates(), offer = rates?.offers.team;
+    if (!rates || !offer || offer.start_price === null || offer.open_question || (offer.min_units !== null && people < offer.min_units) || (offer.max_units !== undefined && people > offer.max_units)) return {ok:false, error:"needs_human", note:"Abraham's team will send the quote."};
+    const list = offer.flat_price !== undefined ? offer.flat_price + (offer.extra_person_price ?? 0) * Math.max(0, people - (offer.covers_units ?? 0)) : offer.price! * people;
+    const subtotal = applyDiscountWithFloor(list, 0, 0).subtotal;
+    const gst = Math.round(subtotal * rates.gst_rate * 100) / 100;
+    return {ok:true, people, date, subtotal, gst, total:subtotal + gst, status:"pending_owner_approval"};
   },
 });
